@@ -2,58 +2,42 @@
 
 Personal research website of Dr. Arpan Upadhyaya, family business researcher (PhD, succession management) and Principal of Apollo International College.
 
-## Design system
+## Design: "Roots to Summit"
+
+The site is one climb from roots to summit: the banyan, whose aerial roots become new trunks (succession, resilience), and the Himalaya at dawn (patience, pinnacle). Full direction and review sheets: `docs/outline-v3/`.
 
 | Token | Hex | Meaning |
 |---|---|---|
-| Midnight ink | `#0A1626` | Depth, stability, endurance |
-| Navy | `#0F2136` / `#16304D` | Trust, institutional seriousness |
-| Heritage brass | `#B88A44` / `#D6B475` | Things that last and gain patina over generations |
-| Archival ivory | `#F6F1E6` / `#FBF8F2` | Scholarship, paper, calm |
+| Deodar | `#17251F` | Himalayan cedar: resilience |
+| Granite | `#36403B` | Bedrock: foundation |
+| Lichen | `#B5BEA4` | Slow growth, partnership: patience |
+| Snowline | `#ECEFE8` | Clarity |
+| Alpenglow | `#EFB394` / `#F7D9C2` | First light on the summit: pinnacle |
+| Gurans | `#A3243A` | Nepal's national flower: heritage (used sparingly) |
 
-**Motif:** tree growth rings. Each ring is a generation that held, which stands for resilience and continuity. It appears in the animated hero canvas, the logo mark, the section ornaments and the footer line.
-
-**Type:** Fraunces (editorial serif, headings) + Inter (body).
+**Type:** Bricolage Grotesque (headlines that "grow" from thin to bold), Literata (reading), Noto Serif Devanagari (Nepali).
+**Motion:** GSAP + ScrollTrigger and Lenis, self-hosted in `assets/vendor/`. Reduced-motion users get the finished state.
 
 ## Structure
 
 ```
-index.html                 page markup (sections 01–09)
-assets/css/main.css        all styles, responsive, reduced-motion aware
-assets/js/main.js          behaviour: rings canvas, three-circle model,
-                           Readiness Lens, filters, contact form
-assets/data/site.json      CONTENT: research areas, work, questions,
-                           journey, contact config (edit this file)
-assets/img/portrait.*      optimised portrait (from arpan.png)
+index.html            home page; each section has data-section, each menu link data-menu (for the admin, next phase)
+assets/css/site.css   all styles, responsive
+assets/js/site.js     banyan hero, scroll scenes, research network, Readiness Lens, role toggle, routes, contact
+assets/vendor/        gsap, ScrollTrigger, lenis
+assets/img/           mark and interim portrait (to be replaced by the new shoot)
 ```
 
-### Sections
-1. **Hero:** "Continuity is designed, not inherited." Animated growth rings, arch portrait, rotating research lens, key facts
-2. **Perspective:** core belief and bio
-3. **Family enterprise as a system:** interactive three-circle model (7 zones)
-4. **Research agenda:** six lines of inquiry *(data-driven)*
-5. **Guiding questions** *(data-driven)*
-6. **Research & work:** filterable doctoral research and streams *(data-driven)*
-7. **Succession Readiness Lens:** 8-item self-assessment with a live radar and score
-8. **Leadership & practice:** six roles plus a career timeline *(data-driven)*
-9. **Collaborate and Contact:** the cards prefill the contact topic
-
-## Running locally
-
-The content is loaded with `fetch`, so serve the folder over HTTP:
-
-```bash
-python3 -m http.server 8000
-```
-
-Then open http://localhost:8000. The site works as-is on GitHub Pages.
-
-## Content to supply
-
-Edit `assets/data/site.json`:
-- `config.email`, `linkedin`, `scholar`, `orcid`, `researchgate`. These appear automatically once they are filled in.
-- `work[]`: add real publications (title, venue, year, link) once available.
-- `journey[]`: add named previous institutions and dates.
+### Home sections
+1. Hero: the living banyan (cursor is the light)
+2. The question: belief statement, words settle into the three-circle model
+3. Research network: four roots, ten lines of inquiry
+4. Doctoral study: four questions, horizontal scroll
+5. Readiness Lens: four sliders grow a tree
+6. Researcher and principal: role toggle and career rings
+7. Writing and research
+8. Four ways to work together
+9. Summit: contact (opens WhatsApp until the email form is built)
 
 ## Admin dashboard and maintenance mode
 
@@ -83,14 +67,12 @@ scripts/dev-server.js      local stand-in for Vercel:  ADMIN_PASSWORD=x FAKE_KV=
 scripts/test.js            end-to-end checks:  npm test
 ```
 
-## Back end (next phase): plan
+## Back end: next phase (after the front end is approved)
 
-The front end is already wired for it:
-- **Contact:** set `config.contactEndpoint` (e.g. `/api/contact`). The form POSTs JSON `{name,email,org,topic,message,website}`, and `website` is a honeypot. Until it is set, the form falls back to email (if `config.email`) or WhatsApp.
-- **Content API:** `GET /api/content` returns the same shape as `site.json`, so the front end only changes its fetch URL.
-
-Proposed stack: Node.js (Express or Fastify) with SQLite/PostgreSQL:
-- `POST /api/contact`: validate, rate-limit, store, email notification
-- `GET /api/content`, `GET /api/publications`, `GET /api/insights`
-- Authenticated admin to manage publications, insights/articles, talks and enquiries
-- Optional: store anonymised Readiness Lens results (opt-in) for research
+Built on the same pieces as maintenance mode (Vercel functions + Upstash Redis, Vercel Blob for images):
+- **Pages and sections:** turn each `data-section` on or off, reorder, edit text
+- **Menu:** add, rename, reorder, enable or disable `data-menu` links
+- **Media:** upload and replace photos
+- **Publications and insights:** add papers and essays with citations and PDFs
+- **Messages:** contact form inbox (replaces the WhatsApp hand-off), with email notification
+- **Site settings:** contact details, social links, SEO
