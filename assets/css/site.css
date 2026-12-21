@@ -371,7 +371,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px color
 /* footer: the Himalaya, then one clean line */
 .site-foot{position:relative;background:linear-gradient(180deg,var(--summit-2),var(--sky-2) 75%);color:var(--on-deep)}
 .page-writing .site-foot,.page-article .site-foot,.page-missing .site-foot{background:linear-gradient(180deg,var(--bg),var(--summit-1) 45%,var(--sky-2))}
-.himalaya-wrap{height:clamp(190px,23vw,380px)}
+.himalaya-wrap{height:clamp(190px,27.5vw,720px)}
 .himalaya{display:block;width:100%;height:100%}
 .himalaya .m1{fill:var(--mt1)}.himalaya .m2{fill:var(--mt2)}.himalaya .m3{fill:var(--mt3)}.himalaya .m4{fill:var(--mt4)}
 .himalaya .snow{fill:var(--snow)}
@@ -380,7 +380,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px color
 .himalaya .ink{fill:none;stroke:var(--hm-ink);stroke-width:1.1;stroke-linejoin:round;opacity:.55}
 .himalaya .ink.soft{stroke-width:.7;opacity:.3}
 .himalaya .couloir{fill:none;stroke:var(--shade);stroke-width:.8;opacity:.35}
-.himalaya .pines{fill:var(--mt4);opacity:.55}
+.himalaya .pines{fill:color-mix(in srgb,var(--mt4) 68%,var(--mt3))}
+.himalaya .pines-lit{fill:color-mix(in srgb,var(--mt4) 38%,var(--mt3))}
 .foot{position:relative;background:var(--mt4);margin-top:-1px;padding:6px var(--pad) 30px;display:flex;align-items:center;justify-content:space-between;gap:10px 28px;flex-wrap:wrap;font:400 14.5px var(--display);color:rgba(239,231,218,.82)}
 .foot>*{display:flex;gap:18px;align-items:center}
 .deva-line{font:italic 300 14.5px var(--text)}

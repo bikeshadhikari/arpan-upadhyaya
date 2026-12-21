@@ -10,8 +10,9 @@ export async function POST(request) {
   if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
   const d = await body(request);
   if (d.website) return json({ ok: true }); // honeypot: quietly ignore bots
-  const msg = { topic: clip(d.topic, 80), name: clip(d.name, 120), reply: clip(d.reply, 160), org: clip(d.org, 160), message: clip(d.msg, 4000) };
+  const msg = { topic: clip(d.topic, 80), name: clip(d.name, 120), email: clip(d.email, 160), phone: clip(d.phone, 40), org: clip(d.org, 160), message: clip(d.msg, 4000) };
   if (!msg.name || !msg.message) return json({ error: 'missing_fields' }, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(msg.email)) return json({ error: 'invalid_email' }, 400);
   if (!storeReady()) return json({ error: 'storage_not_connected' }, 503);
   try {
     const key = `rl:contact:${clientIp(request)}`;
