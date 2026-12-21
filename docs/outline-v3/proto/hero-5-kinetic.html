@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Hero 5: Kinetic Generations</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{background:var(--snow);color:var(--deodar)}
+.top .nav a{color:var(--deodar)}
+.mark{color:var(--deodar)}
+.ghost{position:absolute;right:-40px;top:50%;transform:translateY(-52%);font:300 520px/1 var(--deva);color:var(--lichen-2);white-space:nowrap;user-select:none;opacity:.7}
+.stage{position:absolute;left:56px;right:56px;top:170px}
+.k{font-family:var(--display);font-size:260px;line-height:.86;letter-spacing:-.045em;white-space:nowrap}
+.k span{display:inline-block;transition:font-variation-settings .25s, font-weight .25s}
+.row2{display:flex;align-items:flex-end;gap:34px;margin-top:22px}
+.pill{width:170px;height:240px;border-radius:120px;overflow:hidden;background:linear-gradient(180deg,#D5DBC8,#B5BEA4);flex:none}
+.lede{font:300 21px/1.55 var(--text);max-width:470px;color:var(--granite)}
+.lede b{font-weight:500;color:var(--deodar)}
+.ctas{display:flex;gap:12px;margin-top:26px}
+.btn.p{background:var(--deodar);color:var(--snow)}
+.list{position:absolute;right:56px;bottom:46px;text-align:right;font:400 16px/1.9 var(--display);color:var(--granite)}
+.list .on{color:var(--deodar);font-weight:600}
+.hint{position:absolute;left:56px;bottom:40px;font:italic 14px var(--text);color:var(--granite)}
+</style></head><body>
+<script src="shared.js"></script><script>document.write(header(true))</script>
+<div class="ghost">पुस्ता</div>
+<div class="stage">
+  <div class="k" id="k"></div>
+  <div class="row2">
+    <div class="pill" id="pill"></div>
+    <div><p class="lede"><b>Every generation inherits a choice.</b> Dr. Arpan Upadhyaya researches succession, next-generation leadership and governance in family enterprises across South Asia.</p>
+    <div class="ctas"><a class="btn p">Explore the research</a><a class="btn s">About Arpan</a></div></div>
+  </div>
+</div>
+<div class="list" id="list"><div>Founder</div><div>Successor</div><div>Steward</div></div>
+<div class="hint">Letters thicken where the cursor rests. पुस्ता means generation.</div>
+<script>
+document.getElementById('pill').innerHTML = figure({ body: '#36403B', rim: '#EFB394', side: 'left' });
+const words = ['Founder', 'Successor', 'Steward'], k = document.getElementById('k'), list = document.getElementById('list');
+let wi = 0, mx = -999, my = -999;
+function setWord(w) {
+  k.innerHTML = w.split('').map(ch => `<span style="font-weight:200;font-variation-settings:'wdth' 75,'opsz' 96">${ch}</span>`).join('');
+  [...k.children].forEach((s, i) => setTimeout(() => { s.style.fontWeight = 560; s.style.fontVariationSettings = "'wdth' 100,'opsz' 96"; }, 60 * i + 40));
+  [...list.children].forEach((d, i) => d.className = i === wi ? 'on' : '');
+}
+setWord(words[0]);
+setInterval(() => { wi = (wi + 1) % 3; setWord(words[wi]); }, 3000);
+addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+(function loop() {
+  [...k.children].forEach(s => {
+    const r = s.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - mx, r.top + r.height / 2 - my);
+    const n = Math.max(0, 1 - d / 320);
+    if (n > 0) { s.style.fontWeight = 560 + n * 240; }
+  });
+  requestAnimationFrame(loop);
+})();
+</script></body></html>

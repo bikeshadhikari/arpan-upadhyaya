@@ -1,0 +1,133 @@
+{
+  "_note": "Content source for the site. The front end renders these lists at runtime, and the planned back end will serve this same shape from /api/content. Edit here; no HTML changes needed.",
+  "config": {
+    "contactEndpoint": "",
+    "email": "",
+    "whatsapp": "9779885065757",
+    "phone": "+977 988-5065757",
+    "location": "Kathmandu, Nepal",
+    "linkedin": "",
+    "scholar": "",
+    "orcid": "",
+    "researchgate": ""
+  },
+
+  "researchAreas": [
+    {
+      "pillar": "Succession",
+      "title": "Family business succession",
+      "text": "How leadership and ownership pass from one generation to the next, and why some transitions hold while others fracture.",
+      "tags": ["Succession planning", "Succession readiness", "Intergenerational transition"]
+    },
+    {
+      "pillar": "Leadership",
+      "title": "Next-generation leadership",
+      "text": "How successors build legitimacy, competence and commitment, and how founders make room for them.",
+      "tags": ["Next-generation leadership", "Founder–successor relationships"]
+    },
+    {
+      "pillar": "Governance",
+      "title": "Family enterprise governance",
+      "text": "The structures, agreements and family institutions that keep ownership, family and management aligned over time.",
+      "tags": ["Family enterprise governance", "Family–business dynamics"]
+    },
+    {
+      "pillar": "Continuity",
+      "title": "Sustainability and continuity",
+      "text": "The link between succession management, leadership continuity and the long-run sustainability of the organisation.",
+      "tags": ["Family business sustainability", "Leadership continuity"]
+    },
+    {
+      "pillar": "Context",
+      "title": "Family-owned educational enterprises",
+      "text": "Private schools and colleges run by families: a sector where mission, reputation and family identity are tightly bound.",
+      "tags": ["Private education enterprises", "Institutional leadership"]
+    },
+    {
+      "pillar": "Context",
+      "title": "South Asia and emerging economies",
+      "text": "Family enterprise in settings shaped by kinship norms, informal institutions and rapid economic change, with Nepal as the anchor case.",
+      "tags": ["Nepal", "Cross-cultural research", "Emerging economies"]
+    }
+  ],
+
+  "work": [
+    {
+      "type": "Doctoral research",
+      "theme": "Succession",
+      "title": "Succession planning and succession management in family-owned educational institutions in Nepal",
+      "summary": "The core doctoral study: how family-owned schools and colleges in Nepal plan for, and manage, the transfer of leadership between generations.",
+      "status": "Completed"
+    },
+    {
+      "type": "Research stream",
+      "theme": "Succession",
+      "title": "Challenges of succession in family-owned educational institutions",
+      "summary": "Barriers that stall or derail transition: founder reluctance, successor readiness, family conflict and the absence of formal plans.",
+      "status": "Active"
+    },
+    {
+      "type": "Research stream",
+      "theme": "Succession",
+      "title": "Factors influencing succession planning",
+      "summary": "Individual, family, organisational and contextual factors that shape whether, when and how a family institution plans its succession.",
+      "status": "Active"
+    },
+    {
+      "type": "Research stream",
+      "theme": "Leadership",
+      "title": "Cross-cultural perspectives on leadership succession",
+      "summary": "How culture, kinship and social expectation alter what a legitimate successor looks like, compared across national settings.",
+      "status": "Open to collaboration"
+    },
+    {
+      "type": "Research stream",
+      "theme": "Continuity",
+      "title": "Succession management, leadership continuity and organisational sustainability",
+      "summary": "Tracing how the quality of succession management carries through to leadership continuity and the long-term health of the enterprise.",
+      "status": "Active"
+    },
+    {
+      "type": "Applied research",
+      "theme": "Governance",
+      "title": "Governance practice in family-influenced institutions",
+      "summary": "Case-based work on boards, family councils and decision rights in family-owned and family-influenced organisations.",
+      "status": "Open to collaboration"
+    }
+  ],
+
+  "questions": [
+    "Why do some family enterprises carry their identity across generations while others lose it at the first transition?",
+    "What makes a successor ready, and who gets to decide?",
+    "How do founders let go without letting the institution drift?",
+    "Which governance practices travel across cultures, and which must be rebuilt locally?",
+    "What does succession look like when the enterprise is a school, and its product is trust?"
+  ],
+
+  "journey": [
+    {
+      "period": "Present",
+      "role": "Principal",
+      "org": "Apollo International College",
+      "text": "Leads the college's academic and institutional direction: strategy, governance, faculty and people development, quality and stakeholder relations."
+    },
+    {
+      "period": "10+ years",
+      "role": "Academic leadership roles",
+      "org": "Higher education institutions",
+      "text": "A decade and more across leadership positions in higher education, with hands-on responsibility for strategic management, institutional governance, operations and organisational development."
+    },
+    {
+      "period": "PhD",
+      "role": "Doctoral research",
+      "org": "Succession management in family business",
+      "text": "Doctoral study on succession planning and succession management in family-owned educational institutions in Nepal."
+    },
+    {
+      "period": "Ongoing",
+      "role": "Researcher, educator and advisor",
+      "org": "Family enterprise research and practice",
+      "text": "Continuing research, teaching and advisory work on succession, next-generation leadership and family enterprise governance."
+    }
+  ]
+}

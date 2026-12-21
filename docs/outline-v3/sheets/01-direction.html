@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="sheet.css"><style>
+.concept{display:grid;grid-template-columns:1.1fr 1fr;gap:80px;margin-bottom:80px}
+.concept .big{font:300 30px/1.4 var(--text);color:var(--snow)}
+.concept .big em{color:var(--glow)}
+.pal{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:20px 0 80px}
+.sw{border-radius:20px;overflow:hidden;background:#1f2e27}
+.sw .c{height:200px;display:flex;align-items:flex-end;padding:16px;font:600 20px var(--display)}
+.sw .t{padding:16px 18px 20px;font:300 15px/1.5 var(--text);color:#C9D0C1}
+.sw .t b{display:block;font:500 15px var(--display);color:var(--snow);margin-bottom:4px}
+.type{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:40px;margin-bottom:80px}
+.grow{display:flex;gap:0;align-items:baseline;font-family:var(--display);font-size:96px;line-height:1;letter-spacing:-.04em;margin:10px 0 14px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+</style></head><body>
+<div class="hd"><h1>Roots to<br><b>Summit</b></h1><div class="pg">Website outline v3<br>Sheet 1 of 6: design direction</div></div>
+<div class="concept">
+ <div class="big">The site is one climb, <em>from roots to summit</em>. Two images from his own world carry the meaning: the banyan, whose aerial roots grow down and become new trunks (succession and resilience), and the Himalaya at dawn, where patience ends in first light on the peak (the pinnacle).</div>
+ <div class="note mut"><h3 style="color:var(--snow)">Why this is not "one among a million"</h3>
+ <ul class="clean"><li>The hero is a living, generative tree drawn in code, not a stock photo and a headline.</li><li>Each section has its own interaction that means something: a root network for research, a growing tree for the readiness tool, a climb path for advisory.</li><li>The page background moves from deep cedar to snowline to alpenglow as you scroll, so the whole visit is a sunrise ascent.</li><li>Nepali words in Devanagari (पुस्ता, जरा, निरन्तरता) set the place, quietly.</li><li>The headline type grows from thin and narrow (a seedling) to wide and heavy (a trunk).</li></ul></div>
+</div>
+<h2>Colour, and what each one means</h2>
+<div class="pal">
+ <div class="sw"><div class="c" style="background:#17251F;border:1px solid #2c3c35">Deodar</div><div class="t"><b>Resilience</b><span style="opacity:.7">#17251F. </span>Himalayan cedar, "timber of the gods", lives for centuries. The anchor.</div></div>
+ <div class="sw"><div class="c" style="background:#36403B">Granite</div><div class="t"><b>Foundation</b><span style="opacity:.7">#36403B. </span>Mountain bedrock. Second dark and body text on light.</div></div>
+ <div class="sw"><div class="c" style="background:#B5BEA4;color:#17251F">Lichen</div><div class="t"><b>Patience</b><span style="opacity:.7">#B5BEA4. </span>Grows millimetres a year, and is a partnership of two organisms, like family and business.</div></div>
+ <div class="sw"><div class="c" style="background:#ECEFE8;color:#17251F">Snowline</div><div class="t"><b>Clarity</b><span style="opacity:.7">#ECEFE8. </span>A cool, clean light base. Deliberately not cream.</div></div>
+ <div class="sw"><div class="c" style="background:linear-gradient(180deg,#F7D9C2,#EFB394);color:#17251F">Alpenglow</div><div class="t"><b>Pinnacle</b><span style="opacity:.7">#EFB394. </span>First light on the summit. Used as light and glow, not as flat fills.</div></div>
+ <div class="sw"><div class="c" style="background:#A3243A">Gurans</div><div class="t"><b>Heritage</b><span style="opacity:.7">#A3243A. </span>Lali gurans, Nepal's national flower. Once per screen at most.</div></div>
+</div>
+<h2>Type</h2>
+<div class="type">
+ <div><div class="grow"><span style="font-weight:200;font-variation-settings:'wdth' 75">Seed</span><span style="font-weight:420;font-variation-settings:'wdth' 88">ling</span><span style="font-weight:720;font-variation-settings:'wdth' 100;margin-left:28px">Trunk</span></div>
+ <p class="mut"><b style="color:var(--snow);font-family:var(--display)">Bricolage Grotesque</b>, variable weight, width and optical size. Headlines animate from thin and narrow to wide and heavy as they enter: the type itself grows.</p></div>
+ <div><div style="font:300 44px/1.2 var(--text);margin:18px 0 18px">Literata for reading, essays and citations.</div><p class="mut">A variable serif designed for long-form reading on screens.</p></div>
+ <div><div style="font:400 60px/1.2 var(--deva);color:var(--glow-2);margin:10px 0 14px">पुस्तादेखि पुस्तासम्म</div><p class="mut"><b style="color:var(--snow);font-family:var(--display)">Noto Serif Devanagari</b>. "From generation to generation." Used as large, quiet texture, never as decoration on every block.</p></div>
+</div>
+<div class="three">
+ <div class="note"><h3>Motion and tools</h3><p class="mut">GSAP with ScrollTrigger and SplitText (free for commercial use since 2025), Lenis smooth scroll, and canvas or WebGL for the generative tree and mountains. All installed from npm and hosted with the site. One orchestrated moment per screen; motion answers the visitor or tells the story. Reduced-motion users see the finished state.</p></div>
+ <div class="note"><h3>Skills installed for this work</h3><p class="mut">Anthropic's <b>frontend-design</b> skill (installed in the project) to steer away from generated-looking layouts. Suggested in your plugin catalogue: frontend-design, Website Design, and Design. Fonts come from Google Fonts (free, open licence).</p></div>
+ <div class="note"><h3>What changed from v2</h3><p class="mut">v2 used cream, a classic serif, an oxblood accent, hairline rules, small monospace labels and identical cards: the common signs of a generated site. All of these are gone. The old portrait is retired; sheet 6 is the brief for the new shoot.</p></div>
+</div>
+</body></html>
