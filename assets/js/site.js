@@ -96,130 +96,26 @@
   growTitle($('#heroTitle'), { w: 200, wd: 75 }, { w: 620, wd: 100 }, { duration: 2.6, delay: 0.3, immediate: true });
   growTitle($('#closing span:last-child'), { w: 200, wd: 78 }, { w: 700, wd: 100 }, { duration: 2 });
 
-  /* ---------------- 1. hero: the living banyan ---------------- */
-  $('#banyan') && (function banyan() {
-    const c = $('#banyan'), hero = c.parentElement, x = c.getContext('2d'), deva = $('#heroDeva');
-    let W, H, D = Math.min(devicePixelRatio || 1, 2), segs = [], roots = [], leaves = [], bx, gy, mobile, t0 = performance.now(), running = true;
-    const m = { x: .8, y: .2, tx: .8, ty: .2, vx: 0, last: 0 };
-    let col = {};
-    const readColours = () => { col = { b: css('--c-branch'), l: css('--c-leaf'), g: css('--c-glow'), gr: css('--c-ground') }; };
-    readColours();
-    redrawers.push(readColours);
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
-    function build(k = 1) {
-      segs = []; roots = []; leaves = []; seed = 7;
-      mobile = !isDesktop();
-      gy = H * (mobile ? .96 : .84); bx = W * (mobile ? .5 : .70);
-      let trunk = Math.min(H * .19, W * .12) * k;
-      if (mobile) {
-        const actions = hero.querySelector('.actions');
-        const top = actions ? actions.getBoundingClientRect().bottom - hero.getBoundingClientRect().top : H * .6;
-        trunk = Math.max(28, Math.min(W * .2, (gy - top - 90) / 3.4));
+  /* ---------------- 1. hero: the living banyan (assets/js/banyan.js) ---------------- */
+  $('#banyan') && window.Banyan && (function banyan() {
+    const c = $('#banyan'), hero = c.parentElement, deva = $('#heroDeva');
+    const tree = window.Banyan.mount(c, {
+      hero, reduced,
+      isMobile: () => !isDesktop(),
+      ceiling: () => ($('#head')?.getBoundingClientRect().bottom || 80) + 18 + (deva?.offsetHeight || 60) + 10,
+      copyBottom: () => hero.querySelector('.actions')?.getBoundingClientRect().bottom || 0,
+      // The Nepali line sits at the top centre of the crown.
+      onLayout: ({ x, top, mobile, copyBottom }) => {
+        if (!deva) return;
+        deva.style.setProperty('--tx', x + 'px');
+        deva.style.setProperty('--ty', Math.max(top - 6, mobile ? copyBottom + 50 : 0) + 'px');
+        deva.hidden = mobile && top - 6 < copyBottom + 14;
       }
-      const leafSpread = mobile ? 34 : 60;
-      function br(xa, ya, ang, len, w, d, st) {
-        const xb = xa + Math.cos(ang) * len, yb = ya + Math.sin(ang) * len, dur = .32 + d * .02;
-        segs.push({ xa, ya, xb, yb, w, d, st, dur });
-        if (d >= 7 || len < (mobile ? 6 : 10)) { for (let i = 0; i < (mobile ? 8 : 11); i++) leaves.push({ x: xb + (rnd() - .5) * leafSpread, y: yb + (rnd() - .5) * leafSpread * .56, r: (mobile ? 1.6 : 2) + rnd() * (mobile ? 2.4 : 3.4), st: st + dur + rnd() * .6, ph: rnd() * 6 }); return; }
-        const n = d < 1 ? 3 : d < 2 ? 2 : (rnd() > .45 ? 3 : 2);
-        for (let i = 0; i < n; i++) {
-          const spread = d < 1 ? 0.85 : d < 3 ? 0.7 : 0.5, a = ang + (i - (n - 1) / 2) * spread + (rnd() - .5) * .35;
-          const target = a < -Math.PI / 2 ? -Math.PI * .97 : -0.03;
-          const na = d >= 1 ? a + (target - a) * (0.1 + d * 0.025) : a;
-          br(xb, yb, na, len * (d < 2 ? .74 : .72), w * .64, d + 1, st + dur * .85);
-        }
-      }
-      br(bx, gy, -Math.PI / 2, trunk, Math.max(mobile ? 12 : 20, W * .015), 0, 0);
-      const cands = segs.filter((s) => s.d >= 2 && s.d <= 4 && s.yb < gy - trunk * 1.5).sort((a, b) => a.xb - b.xb);
-      const step = Math.max(1, Math.floor(cands.length / (mobile ? 16 : 26)));
-      for (let i = 0, k = 0; i < cands.length; i += step, k++) {
-        const s = cands[i];
-        roots.push({ x: (s.xa + s.xb) / 2, y: (s.ya + s.yb) / 2, st: 2.6 + k * .09, trunk: false, wob: rnd() * 6 });
-      }
-      const far = roots.slice().sort((a, b) => Math.abs(b.x - bx) - Math.abs(a.x - bx));
-      const off = W * (mobile ? .12 : .08);
-      const left = far.find((r) => r.x < bx - off), right = far.find((r) => r.x > bx + off);
-      [left, right].filter(Boolean).forEach((r, i) => { r.trunk = true; r.gen = i ? 3 : 2; r.st = 3.2 + i * .5; });
-    }
-    // The Nepali line sits at the top centre of the crown. On desktop the tree is
-    // scaled down when needed, so the line always clears the header.
-    function fit() {
-      build();
-      if (!deva || !leaves.length) return;
-      const heroTop = hero.getBoundingClientRect().top;
-      const crownTop = () => Math.min(...leaves.map((l) => l.y));
-      if (!mobile) {
-        const headBottom = ($('#head')?.getBoundingClientRect().bottom || 80) - heroTop;
-        const need = headBottom + 18 + (deva.offsetHeight || 110) + 14; // crown top must be at or below this
-        for (let i = 0, k = 1; i < 4 && crownTop() < need; i++) {
-          k *= Math.max(.5, (gy - need) / (gy - crownTop()));
-          build(k);
-        }
-      }
-      const top = crownTop();
-      const copyBottom = mobile ? (hero.querySelector('.actions')?.getBoundingClientRect().bottom || 0) - heroTop : 0;
-      deva.style.setProperty('--tx', bx + 'px');
-      deva.style.setProperty('--ty', Math.max(top - 14, copyBottom + 60) + 'px');
-      deva.hidden = mobile && top - 14 < copyBottom + 20;
-    }
-    function size() {
-      W = hero.clientWidth; H = hero.clientHeight;
-      c.width = W * D; c.height = H * D; x.setTransform(D, 0, 0, D, 0, 0); fit();
-    }
-    new ResizeObserver(() => { const w = hero.clientWidth; if (Math.abs(w - W) > 2 || Math.abs(hero.clientHeight - H) > 80) size(); }).observe(hero);
-    size();
-    document.fonts?.ready.then(() => { if (deva) fit(); });
-    setTimeout(() => deva?.classList.add('in'), reduced ? 0 : 2200);
-    hero.addEventListener('pointermove', (e) => { const r = hero.getBoundingClientRect(); m.tx = (e.clientX - r.left) / W; m.ty = (e.clientY - r.top) / H; m.last = performance.now(); });
+    });
+    document.fonts?.ready.then(() => tree.relayout());
+    redrawers.push(() => tree.redraw());
+    setTimeout(() => deva?.classList.add('in'), reduced ? 0 : 2400);
     if (matchMedia('(hover: none)').matches && $('#heroHint')) $('#heroHint').textContent = 'Touch the tree: you are the light.';
-
-    const label = (txt, px) => { x.fillStyle = `rgba(${col.b},.8)`; x.font = `italic 300 ${mobile ? 12 : 14}px Literata, serif`; x.textAlign = 'center'; x.fillText(txt, px, gy + (mobile ? 20 : 24)); };
-    function frame(now) {
-      const t = reduced ? 30 : (now - t0) / 1000;
-      if (now - m.last > 4000 && !reduced) { m.tx = .62 + Math.sin(t * .25) * .2; m.ty = .22 + Math.cos(t * .2) * .08; }
-      m.vx = m.tx - m.x; m.x += m.vx * .05; m.y += (m.ty - m.y) * .05;
-      x.clearRect(0, 0, W, H);
-      const lx = m.x * W, ly = m.y * H;
-      let g = x.createRadialGradient(lx, ly, 0, lx, ly, W * .45);
-      g.addColorStop(0, `rgba(${col.g},.16)`); g.addColorStop(1, `rgba(${col.g},0)`);
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      const wind = reduced ? 0 : Math.sin(t * .7) * 1.5 + m.vx * 60;
-      x.strokeStyle = `rgba(${col.gr},.18)`; x.lineWidth = 1; x.beginPath(); x.moveTo(mobile ? 0 : W * .36, gy); x.lineTo(W, gy); x.stroke();
-      roots.forEach((r) => {
-        const p = ease((t - r.st) / 1.6); if (p <= 0) return;
-        const yEnd = r.y + (gy - r.y) * p, thick = r.trunk ? ease((t - r.st - 1.4) / 2.2) : 0;
-        x.strokeStyle = r.trunk ? `rgba(${col.b},${.5 + thick * .45})` : `rgba(${col.b},.22)`;
-        x.lineWidth = r.trunk ? 1 + thick * (mobile ? 7 : 12) : .8;
-        x.beginPath(); x.moveTo(r.x, r.y);
-        for (let yy = r.y; yy <= yEnd; yy += 6) x.lineTo(r.x + Math.sin(yy * .03 + r.wob) * (r.trunk ? 1 : 2.5) + wind * .2 * (1 - (yy - r.y) / (gy - r.y)), yy);
-        x.stroke();
-        if (r.trunk && thick > .6 && !mobile) { x.globalAlpha = (thick - .6) / .4; label(`generation ${r.gen}`, r.x); x.globalAlpha = 1; }
-      });
-      x.lineCap = 'round';
-      segs.forEach((s) => {
-        const p = ease((t - s.st) / s.dur); if (p <= 0) return;
-        const sway = wind * s.d * .25;
-        x.strokeStyle = `rgba(${col.b},${s.d < 2 ? .92 : 1 - s.d * .08})`;
-        x.lineWidth = Math.max(.7, s.w);
-        x.beginPath(); x.moveTo(s.xa + wind * (s.d - 1) * .25 * (s.d > 0), s.ya); x.lineTo(s.xa + (s.xb - s.xa) * p + sway * p, s.ya + (s.yb - s.ya) * p); x.stroke();
-      });
-      if (!mobile) { x.globalAlpha = Math.max(0, Math.min(1, t - 5.4)); label('generation 1', bx); x.globalAlpha = 1; }
-      leaves.forEach((l) => {
-        const p = ease((t - l.st) / .8); if (p <= 0) return;
-        const sx = l.x + Math.sin(t * 1.3 + l.ph) * 1.6 + wind * 1.3, sy = l.y + Math.cos(t * 1.1 + l.ph) * 1.2;
-        const near = Math.max(0, 1 - Math.hypot(sx - lx, sy - ly) / 260);
-        x.fillStyle = near > .45 ? `rgba(${col.g},${(.3 + near * .55) * p})` : `rgba(${col.l},${(.5 + near * .3) * p})`;
-        x.beginPath(); x.ellipse(sx, sy, l.r * p, l.r * .62 * p, l.ph, 0, 7); x.fill();
-      });
-      if (running && !reduced) requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-    redrawers.push(() => { if (reduced || !running) requestAnimationFrame(frame); });
-    new IntersectionObserver(([en]) => {
-      const was = running; running = en.isIntersecting;
-      if (running && !was && !reduced) requestAnimationFrame(frame);
-    }).observe(hero);
   })();
 
   /* ---------------- 2. the question: words settle into the circles; circles explain themselves ---------------- */
