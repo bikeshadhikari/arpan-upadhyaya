@@ -28,6 +28,14 @@
   <symbol id="i-desktop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></g></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2" stroke-linecap="round"/></g></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></g></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></g></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></g></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></g></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M15 6l-6 6 6 6"/></symbol>
   <symbol id="i-burger" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
 </svg>
 
@@ -67,13 +75,13 @@
       <a href="#overview" data-view="overview"><svg><use href="#i-home"/></svg>Overview</a>
       <a href="#status" data-view="status"><svg><use href="#i-power"/></svg>Site status<i class="dot" id="navDot"></i></a>
       <div class="group">Content</div>
-      <a class="soon"><svg><use href="#i-layers"/></svg>Pages and sections<em>Next</em></a>
-      <a class="soon"><svg><use href="#i-menu"/></svg>Menu<em>Next</em></a>
-      <a class="soon"><svg><use href="#i-image"/></svg>Media<em>Next</em></a>
-      <a class="soon"><svg><use href="#i-book"/></svg>Publications<em>Next</em></a>
-      <a class="soon"><svg><use href="#i-pen"/></svg>Insights<em>Next</em></a>
-      <a class="soon"><svg><use href="#i-mail"/></svg>Messages<em>Next</em></a>
+      <a href="#sections" data-view="sections"><svg><use href="#i-layers"/></svg>Home sections</a>
+      <a href="#menu" data-view="menu"><svg><use href="#i-menu"/></svg>Menu</a>
+      <a href="#writing" data-view="writing"><svg><use href="#i-book"/></svg>Writing and research</a>
+      <a href="#media" data-view="media"><svg><use href="#i-image"/></svg>Media</a>
+      <a href="#messages" data-view="messages"><svg><use href="#i-mail"/></svg>Messages<b class="badge" id="msgBadge" hidden></b></a>
       <div class="group">System</div>
+      <a href="#settings" data-view="settings"><svg><use href="#i-pen"/></svg>Settings</a>
       <a href="#setup" data-view="setup"><svg><use href="#i-cog"/></svg>Setup<i class="dot warn" id="setupDot" hidden></i></a>
     </nav>
     <div class="me"><span class="avatar" id="avatar">A</span><div><b id="meName">admin</b><span>Administrator</span></div><button class="icon-btn" id="logout" title="Sign out" aria-label="Sign out"><svg><use href="#i-out"/></svg></button></div>
@@ -111,14 +119,18 @@
           <ul class="checks" id="checks"></ul>
         </article>
         <article class="card span2">
-          <div class="card-head"><h2>Coming in the next phase</h2><span class="muted small">After the front end is approved</span></div>
+          <div class="card-head"><h2>At a glance</h2></div>
+          <div class="stats" id="stats"></div>
+        </article>
+        <article class="card span2">
+          <div class="card-head"><h2>Quick actions</h2></div>
           <div class="roadmap">
-            <div><svg><use href="#i-layers"/></svg><b>Pages and sections</b><span>Turn any home section on or off, reorder them, edit the text.</span></div>
-            <div><svg><use href="#i-menu"/></svg><b>Menu</b><span>Add, rename, reorder, enable or disable menu links.</span></div>
-            <div><svg><use href="#i-image"/></svg><b>Media</b><span>Upload and replace photos, with automatic resizing.</span></div>
-            <div><svg><use href="#i-book"/></svg><b>Publications and insights</b><span>Add papers and essays with citations and PDFs.</span></div>
-            <div><svg><use href="#i-mail"/></svg><b>Messages</b><span>Contact form inbox, sorted by topic.</span></div>
-            <div><svg><use href="#i-cog"/></svg><b>Site settings</b><span>Contact details, social links, SEO.</span></div>
+            <a href="#writing/new"><svg><use href="#i-plus"/></svg><b>Add writing or research</b><span>Publish an article, paper or PDF, and set its priority.</span></a>
+            <a href="#sections"><svg><use href="#i-layers"/></svg><b>Edit the home page</b><span>Change text, turn sections on or off, reorder them.</span></a>
+            <a href="#messages"><svg><use href="#i-mail"/></svg><b>Read messages</b><span>Everything sent through the contact form.</span></a>
+            <a href="#menu"><svg><use href="#i-menu"/></svg><b>Menu</b><span>Add, rename, reorder or hide menu links.</span></a>
+            <a href="#media"><svg><use href="#i-image"/></svg><b>Media</b><span>Upload photos and PDFs and copy their links.</span></a>
+            <a href="#settings"><svg><use href="#i-pen"/></svg><b>Settings and colours</b><span>Colour palette, contact details, profiles, search text.</span></a>
           </div>
         </article>
       </div>
@@ -161,6 +173,61 @@
       </div>
     </section>
 
+    <!-- Home sections -->
+    <section class="view" data-view="sections" hidden>
+      <div class="split sections-split">
+        <article class="card"><div class="card-head"><h2>Sections, in page order</h2><span class="muted small">Switch off to hide</span></div><ol class="sec-list" id="secList"></ol></article>
+        <article class="card editor-card" id="secEditor"><p class="muted">Choose a section to edit its text.</p></article>
+      </div>
+    </section>
+
+    <!-- Menu -->
+    <section class="view" data-view="menu" hidden>
+      <article class="card">
+        <div class="card-head"><h2>Menu links</h2><button class="btn ghost" type="button" id="menuAdd"><svg><use href="#i-plus"/></svg>Add link</button></div>
+        <p class="muted small help">Links that start with <code>/#</code> jump to a home section. <code>/writing</code> is the writing and research page. Turn on “Button” for the highlighted link at the end.</p>
+        <div class="menu-rows" id="menuRows"></div>
+        <datalist id="linkTargets"></datalist>
+      </article>
+    </section>
+
+    <!-- Writing and research -->
+    <section class="view" data-view="writing" hidden>
+      <div id="wListView">
+        <article class="card featured-card"><div class="card-head"><h2>On the home page</h2><span class="muted small">Priorities 1 to 4, published only</span></div><ol class="featured" id="featured"></ol></article>
+        <article class="card">
+          <div class="card-head">
+            <div class="seg tabs" id="wTabs"><button type="button" data-f="all" class="on">All</button><button type="button" data-f="research">Research</button><button type="button" data-f="writing">Writing</button><button type="button" data-f="drafts">Drafts</button></div>
+            <a class="btn primary" href="#writing/new"><svg><use href="#i-plus"/></svg>New item</a>
+          </div>
+          <div class="table" id="wTable"></div>
+        </article>
+      </div>
+      <form id="wEditor" class="split w-editor" hidden novalidate></form>
+    </section>
+
+    <!-- Media -->
+    <section class="view" data-view="media" hidden>
+      <article class="card">
+        <div class="card-head"><h2>Media library</h2><label class="btn primary"><svg><use href="#i-upload"/></svg>Upload files<input type="file" id="mediaInput" multiple accept="image/*,application/pdf" hidden></label></div>
+        <div class="drop" id="mediaDrop"><svg><use href="#i-upload"/></svg><span>Drop photos or PDFs here</span><small class="muted">JPG, PNG, WebP, AVIF, GIF or PDF, up to 40 MB</small></div>
+        <div class="media-grid" id="mediaGrid"></div>
+      </article>
+    </section>
+
+    <!-- Messages -->
+    <section class="view" data-view="messages" hidden>
+      <article class="card">
+        <div class="card-head"><h2 id="msgHead">Messages</h2><button class="btn ghost" type="button" id="msgAllRead">Mark all as read</button></div>
+        <div class="inbox" id="inbox"></div>
+      </article>
+    </section>
+
+    <!-- Settings -->
+    <section class="view" data-view="settings" hidden>
+      <div class="settings-grid" id="settingsForm"></div>
+    </section>
+
     <!-- Setup -->
     <section class="view" data-view="setup" hidden>
       <div class="grid">
@@ -169,13 +236,20 @@
           <ol>
             <li id="stepPw"><b>Set the admin password.</b> In Vercel, open the <i>arpan-upadhyaya</i> project, then Settings, then Environment Variables. Add <code>ADMIN_PASSWORD</code> with a long password. Optional: <code>ADMIN_USERNAME</code> (default is <code>admin</code>) and <code>SESSION_SECRET</code> (any long random text).</li>
             <li id="stepKv"><b>Connect storage.</b> In the project, open the Storage tab, choose Create Database, pick <i>Upstash for Redis</i> (free plan), and connect it to this project for all environments. Vercel adds the keys automatically.</li>
+            <li id="stepBlob"><b>Connect file storage for uploads.</b> In the project, open the Storage tab, choose Create Database, pick <i>Blob</i>, give it any name, and connect it to this project. Vercel adds <code>BLOB_READ_WRITE_TOKEN</code> automatically. This lets you upload photos and PDFs.</li>
             <li><b>Redeploy.</b> Open Deployments, choose the latest production deployment, and click Redeploy, so the new settings take effect.</li>
-            <li><b>Sign in here</b> and use Site status to switch maintenance on or off and edit the text.</li>
+            <li><b>Sign in here</b> and edit the site: sections, menu, writing, media, messages and settings.</li>
           </ol>
         </article>
       </div>
     </section>
   </main>
+</div>
+
+<div class="savebar" id="cSavebar" hidden>
+  <span>Unsaved changes to the site content</span>
+  <button class="btn ghost" type="button" id="cDiscard">Discard</button>
+  <button class="btn primary" type="button" id="cSave">Save and publish</button>
 </div>
 
 <dialog id="confirm" class="dialog">
