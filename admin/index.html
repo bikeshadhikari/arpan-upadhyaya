@@ -74,14 +74,14 @@
     <nav>
       <a href="#overview" data-view="overview"><svg><use href="#i-home"/></svg>Overview</a>
       <a href="#status" data-view="status"><svg><use href="#i-power"/></svg>Site status<i class="dot" id="navDot"></i></a>
-      <div class="group">Content</div>
-      <a href="#sections" data-view="sections"><svg><use href="#i-layers"/></svg>Home sections</a>
-      <a href="#menu" data-view="menu"><svg><use href="#i-menu"/></svg>Menu</a>
-      <a href="#writing" data-view="writing"><svg><use href="#i-book"/></svg>Writing and research</a>
-      <a href="#media" data-view="media"><svg><use href="#i-image"/></svg>Media</a>
-      <a href="#messages" data-view="messages"><svg><use href="#i-mail"/></svg>Messages<b class="badge" id="msgBadge" hidden></b></a>
+      <div class="group" data-wip hidden>Content</div>
+      <a href="#sections" data-view="sections" data-wip hidden><svg><use href="#i-layers"/></svg>Home sections</a>
+      <a href="#menu" data-view="menu" data-wip hidden><svg><use href="#i-menu"/></svg>Menu</a>
+      <a href="#writing" data-view="writing" data-wip hidden><svg><use href="#i-book"/></svg>Writing and research</a>
+      <a href="#media" data-view="media" data-wip hidden><svg><use href="#i-image"/></svg>Media</a>
+      <a href="#messages" data-view="messages" data-wip hidden><svg><use href="#i-mail"/></svg>Messages<b class="badge" id="msgBadge" hidden></b></a>
       <div class="group">System</div>
-      <a href="#settings" data-view="settings"><svg><use href="#i-pen"/></svg>Settings</a>
+      <a href="#settings" data-view="settings" data-wip hidden><svg><use href="#i-pen"/></svg>Settings</a>
       <a href="#setup" data-view="setup"><svg><use href="#i-cog"/></svg>Setup<i class="dot warn" id="setupDot" hidden></i></a>
     </nav>
     <div class="me"><span class="avatar" id="avatar">A</span><div><b id="meName">admin</b><span>Administrator</span></div><button class="icon-btn" id="logout" title="Sign out" aria-label="Sign out"><svg><use href="#i-out"/></svg></button></div>
@@ -118,11 +118,11 @@
           <div class="card-head"><h2>Setup checklist</h2></div>
           <ul class="checks" id="checks"></ul>
         </article>
-        <article class="card span2">
+        <article class="card span2" data-wip hidden>
           <div class="card-head"><h2>At a glance</h2></div>
           <div class="stats" id="stats"></div>
         </article>
-        <article class="card span2">
+        <article class="card span2" data-wip hidden>
           <div class="card-head"><h2>Quick actions</h2></div>
           <div class="roadmap">
             <a href="#writing/new"><svg><use href="#i-plus"/></svg><b>Add writing or research</b><span>Publish an article, paper or PDF, and set its priority.</span></a>
