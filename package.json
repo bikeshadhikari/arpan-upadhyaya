@@ -1,0 +1,11 @@
+{
+  "name": "arpan-upadhyaya",
+  "private": true,
+  "type": "module",
+  "description": "Research website of Dr. Arpan Upadhyaya, with an admin dashboard.",
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "test": "node scripts/test.js"
+  },
+  "engines": { "node": ">=20" }
+}
