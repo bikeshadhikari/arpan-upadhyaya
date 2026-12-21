@@ -194,10 +194,10 @@ svg{flex:none}
 
 /* 4. study, with the Kathmandu map */
 .study{background:var(--bg);overflow:hidden}
-.study-pin{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:110px 0 50px}
+.study-pin{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:clamp(92px,12vh,110px) 0 clamp(28px,5vh,50px)}
 .study-head{display:flex;justify-content:space-between;align-items:center;gap:40px;width:100%}
 .study-head .lede{margin-top:20px}
-.km{width:min(440px,34vw);flex:none}
+.km{width:min(440px,34vw,44vh);flex:none}
 .km-map{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 1px 0 var(--line),0 20px 40px -26px color-mix(in srgb,var(--deep) 45%,transparent)}
 .km-paper{fill:var(--surface)}
 .km-contour{fill:none;stroke:var(--muted);stroke-width:.8;opacity:.45}
@@ -225,14 +225,14 @@ svg{flex:none}
 @keyframes pulse{0%{transform:scale(.4);opacity:.4}100%{transform:scale(1.6);opacity:0}}
 .track-wrap{margin-top:clamp(30px,5vh,60px);padding-left:var(--pad)}
 .track{display:flex;gap:24px;will-change:transform}
-.ch{flex:none;width:min(560px,78vw);min-height:min(400px,48vh);border-radius:28px;padding:clamp(26px,3vw,40px);background:var(--surface);border:1px solid var(--line);transition:background .5s,color .5s;display:flex;flex-direction:column}
+.ch{flex:none;width:min(560px,78vw);min-height:min(400px,40vh);border-radius:28px;padding:clamp(26px,3vw,40px);background:var(--surface);border:1px solid var(--line);transition:background .5s,color .5s;display:flex;flex-direction:column}
 .ch.on{background:var(--deep);color:var(--on-deep);border-color:transparent}
-.ch .n{font:200 clamp(70px,8vw,120px)/1 var(--display);font-variation-settings:"wdth" 75;color:var(--muted);transition:color .5s}
+.ch .n{font:200 clamp(56px,min(8vw,12vh),120px)/1 var(--display);font-variation-settings:"wdth" 75;color:var(--muted);transition:color .5s}
 .ch.on .n{color:var(--on-deep-accent)}
 .ch h3{font:500 clamp(22px,2vw,30px)/1.15 var(--display);font-variation-settings:"wdth" 88;letter-spacing:-.01em;margin:auto 0 12px}
 .ch p{font-size:17px;opacity:.82}
 .track::after{content:"";flex:none;width:var(--pad)}
-.prog{display:flex;align-items:center;gap:18px;margin-top:34px;width:100%;font:400 15px var(--display);color:var(--muted)}
+.prog{display:flex;align-items:center;gap:18px;margin-top:clamp(18px,3.5vh,34px);width:100%;font:400 15px var(--display);color:var(--muted)}
 .prog .bar{flex:1;height:2px;background:var(--line);position:relative}
 .prog .bar i{position:absolute;inset:0 auto 0 0;width:25%;background:var(--accent);transition:width .2s}
 
