@@ -106,7 +106,7 @@ svg{flex:none}
 .nav a:hover,.nav a.on{color:var(--ink)}
 .nav a.on:not(.cta)::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1.5px;background:var(--accent)}
 .nav .cta{padding:11px 18px;border-radius:40px;background:var(--ink);color:var(--bg);font-weight:500}
-.nav .cta:hover{color:var(--bg)}
+.nav .cta:hover,.nav a.cta.on{color:var(--bg)}
 .head-tools{display:flex;align-items:center;gap:8px;flex:none}
 .theme-btn,.menu-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 55%,transparent);transition:background .3s,border-color .3s,transform .4s var(--ease)}
 .theme-btn:hover{border-color:var(--line-2);transform:rotate(-14deg)}
