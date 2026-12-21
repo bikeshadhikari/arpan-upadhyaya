@@ -15,15 +15,32 @@ if (process.env.FAKE_KV) {
   process.env.KV_REST_API_URL = `http://localhost:${PORT}/__kv`;
   process.env.KV_REST_API_TOKEN = 'dev';
 }
-function fakeKv([cmd, key, val]) {
+const list = (k) => { if (!Array.isArray(kv.get(k))) kv.set(k, []); return kv.get(k); };
+function fakeKv([cmd, key, val, ...more]) {
   switch (String(cmd).toUpperCase()) {
-    case 'GET': return kv.get(key) ?? null;
+    case 'GET': { const v = kv.get(key); return v == null || Array.isArray(v) ? null : v; }
+    case 'MGET': return [key, val, ...more].filter((k) => k != null).map((k) => kv.get(k) ?? null);
+    case 'LPUSH': { const l = list(key); l.unshift(...[val, ...more].reverse()); return l.length; }
+    case 'RPUSH': { const l = list(key); l.push(val, ...more); return l.length; }
+    case 'LTRIM': { const l = list(key); kv.set(key, l.slice(Number(val), Number(more[0]) + 1)); return 'OK'; }
+    case 'LRANGE': { const l = list(key); const end = Number(more[0]); return l.slice(Number(val), end < 0 ? l.length + end + 1 : end + 1); }
     case 'SET': kv.set(key, val); return 'OK';
     case 'DEL': return kv.delete(key) ? 1 : 0;
     case 'INCR': { const n = Number(kv.get(key) || 0) + 1; kv.set(key, String(n)); return n; }
     case 'EXPIRE': return 1;
     default: throw new Error('unsupported');
   }
+}
+
+const vercel = JSON.parse(await readFile(join(ROOT, 'vercel.json'), 'utf8'));
+function rewrite(pathname) {
+  for (const r of vercel.rewrites || []) {
+    const names = [];
+    const re = new RegExp('^' + r.source.replace(/:(\w+)/g, (m, n) => { names.push(n); return '([^/]+)'; }) + '$');
+    const m = pathname.match(re);
+    if (m) return names.reduce((d, n, i) => d.replace(`:${n}`, m[i + 1]), r.destination);
+  }
+  return null;
 }
 
 const mw = await import(pathToFileURL(join(ROOT, 'middleware.js')));
@@ -71,6 +88,14 @@ http.createServer(async (req, res) => {
     if (matcher.test(url.pathname)) {
       const r = await mw.default(await toWebRequest(req));
       if (r && !r.headers.get('x-middleware-next')) return send(res, r);
+    }
+    const rw = rewrite(url.pathname);
+    if (rw) {
+      const target = new URL(rw, url);
+      url.searchParams.forEach((v, k) => { if (!target.searchParams.has(k)) target.searchParams.set(k, v); });
+      const mod = await import(pathToFileURL(join(ROOT, `${target.pathname}.js`)) + `?t=${Date.now()}`);
+      const r = await toWebRequest(req);
+      return send(res, await mod.GET(new Request(target, { headers: r.headers })));
     }
     const f = await staticFile(url.pathname);
     if (!f) return send(res, new Response('Not found', { status: 404 }));
