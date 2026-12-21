@@ -586,11 +586,11 @@
   if (form) {
     const err = $('#formErr'), ok = $('#formOk'), btn = $('#sendBtn');
     const read = () => { const f = new FormData(form); const o = {}; f.forEach((v, k) => (o[k] = String(v).trim())); return o; };
-    const valid = (d) => { const good = !!(d.name && d.msg); err.hidden = good; if (!good) err.textContent = 'Please add your name and a short message.'; return good; };
-    function whatsapp(d) {
-      const text = `Hello Dr. Upadhyaya,\n\nTopic: ${d.topic}\nName: ${d.name}${d.org ? `\nOrganisation: ${d.org}` : ''}${d.reply ? `\nContact: ${d.reply}` : ''}\n\n${d.msg}`;
-      window.open(`https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-    }
+    const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const valid = (d) => {
+      const msg = !d.name ? 'Please add your full name.' : !EMAIL.test(d.email || '') ? 'Please add a valid email address.' : !d.msg ? 'Please tell us what you are planning.' : '';
+      err.hidden = !msg; err.textContent = msg; return !msg;
+    };
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = read(); if (!valid(d)) return;
@@ -602,10 +602,9 @@
         form.reset();
       } catch (x) {
         err.hidden = false;
-        err.textContent = x.message === 'too_many' ? 'Too many messages in a short time. Please try again later, or use WhatsApp.' : 'The message could not be sent just now. Please try again, or send it on WhatsApp.';
+        err.textContent = x.message === 'too_many' ? 'Too many messages in a short time. Please try again later.' : x.message === 'invalid_email' ? 'Please add a valid email address.' : 'The message could not be sent just now. Please try again in a moment.';
       } finally { btn.disabled = false; btn.textContent = 'Send message'; }
     });
-    $('#waBtn')?.addEventListener('click', () => { const d = read(); if (valid(d)) whatsapp(d); });
   }
 
   /* ---------------- writing list filter ---------------- */
