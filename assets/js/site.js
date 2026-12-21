@@ -107,11 +107,11 @@
     redrawers.push(readColours);
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-    function build() {
+    function build(k = 1) {
       segs = []; roots = []; leaves = []; seed = 7;
       mobile = !isDesktop();
       gy = H * (mobile ? .96 : .84); bx = W * (mobile ? .5 : .70);
-      let trunk = Math.min(H * .19, W * .12);
+      let trunk = Math.min(H * .19, W * .12) * k;
       if (mobile) {
         const actions = hero.querySelector('.actions');
         const top = actions ? actions.getBoundingClientRect().bottom - hero.getBoundingClientRect().top : H * .6;
@@ -141,21 +141,35 @@
       const off = W * (mobile ? .12 : .08);
       const left = far.find((r) => r.x < bx - off), right = far.find((r) => r.x > bx + off);
       [left, right].filter(Boolean).forEach((r, i) => { r.trunk = true; r.gen = i ? 3 : 2; r.st = 3.2 + i * .5; });
-      // the Nepali line sits at the top centre of the crown
-      if (deva && leaves.length) {
-        const top = Math.min(...leaves.map((l) => l.y));
-        const copyBottom = mobile ? (hero.querySelector('.actions')?.getBoundingClientRect().bottom || 0) - hero.getBoundingClientRect().top : 0;
-        deva.style.setProperty('--tx', bx + 'px');
-        deva.style.setProperty('--ty', Math.max(top - 22, copyBottom + 60) + 'px');
-        deva.hidden = mobile && top - 22 < copyBottom + 20;
+    }
+    // The Nepali line sits at the top centre of the crown. On desktop the tree is
+    // scaled down when needed, so the line always clears the header.
+    function fit() {
+      build();
+      if (!deva || !leaves.length) return;
+      const heroTop = hero.getBoundingClientRect().top;
+      const crownTop = () => Math.min(...leaves.map((l) => l.y));
+      if (!mobile) {
+        const headBottom = ($('#head')?.getBoundingClientRect().bottom || 80) - heroTop;
+        const need = headBottom + 18 + (deva.offsetHeight || 110) + 14; // crown top must be at or below this
+        for (let i = 0, k = 1; i < 4 && crownTop() < need; i++) {
+          k *= Math.max(.5, (gy - need) / (gy - crownTop()));
+          build(k);
+        }
       }
+      const top = crownTop();
+      const copyBottom = mobile ? (hero.querySelector('.actions')?.getBoundingClientRect().bottom || 0) - heroTop : 0;
+      deva.style.setProperty('--tx', bx + 'px');
+      deva.style.setProperty('--ty', Math.max(top - 14, copyBottom + 60) + 'px');
+      deva.hidden = mobile && top - 14 < copyBottom + 20;
     }
     function size() {
       W = hero.clientWidth; H = hero.clientHeight;
-      c.width = W * D; c.height = H * D; x.setTransform(D, 0, 0, D, 0, 0); build();
+      c.width = W * D; c.height = H * D; x.setTransform(D, 0, 0, D, 0, 0); fit();
     }
     new ResizeObserver(() => { const w = hero.clientWidth; if (Math.abs(w - W) > 2 || Math.abs(hero.clientHeight - H) > 80) size(); }).observe(hero);
     size();
+    document.fonts?.ready.then(() => { if (deva) fit(); });
     setTimeout(() => deva?.classList.add('in'), reduced ? 0 : 2200);
     hero.addEventListener('pointermove', (e) => { const r = hero.getBoundingClientRect(); m.tx = (e.clientX - r.left) / W; m.ty = (e.clientY - r.top) / H; m.last = performance.now(); });
     if (matchMedia('(hover: none)').matches && $('#heroHint')) $('#heroHint').textContent = 'Touch the tree: you are the light.';
@@ -510,9 +524,8 @@
         v[i.name] = i.value / 100; i.style.setProperty('--p', i.value + '%');
         const sl = i.closest('.sl'), p = Math.min(4, Math.floor(i.value / 20));
         $('.pv', sl).textContent = i.value;
-        $('.ph strong', sl).textContent = PH[p] + '.';
-        $('.ph em', sl).textContent = DESC[i.name][p];
-        $$('.phases li', sl).forEach((li, k) => { li.classList.toggle('on', k === p); li.classList.toggle('past', k < p); });
+        $('.st', sl).textContent = PH[p];
+        $('.ph', sl).textContent = DESC[i.name][p];
         i.setAttribute('aria-valuetext', `${i.value}: ${PH[p]}`);
       });
       if (e?.target?.name) $$('.sl', form).forEach((s) => s.classList.toggle('active', s.dataset.k === e.target.name));

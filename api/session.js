@@ -12,7 +12,7 @@ export async function GET(request) {
   return json({
     signedIn: !!s,
     user: s?.u || null,
-    setup: { adminPassword: adminConfigured(), storage: storeReady() }
+    setup: { adminPassword: adminConfigured(), storage: storeReady(), blob: !!globalThis.process?.env?.BLOB_READ_WRITE_TOKEN }
   });
 }
 
