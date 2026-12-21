@@ -125,8 +125,8 @@ r4 = fractal(A4, .035, 10)
 out.append(f'<path class="m4" d="{poly_under(r4)}"/>')
 
 svg = ('<svg class="himalaya" viewBox="0 0 1600 440" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">'
-       '<defs><linearGradient id="hm-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mist)" stop-opacity="0"/>'
-       '<stop offset=".55" stop-color="var(--mist)" stop-opacity=".55"/><stop offset="1" stop-color="var(--mist)" stop-opacity="0"/></linearGradient>'
+       '<defs><linearGradient id="hm-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--mist);stop-opacity:0"/>'
+       '<stop offset=".55" style="stop-color:var(--mist);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--mist);stop-opacity:0"/></linearGradient>'
        + ''.join(defs) + '</defs>' + ''.join(out) + '</svg>')
 
 target = pathlib.Path(__file__).resolve().parent.parent / 'lib' / 'render' / 'himalaya.js'
