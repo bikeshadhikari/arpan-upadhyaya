@@ -3,7 +3,9 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isDesktop = () => matchMedia('(min-width: 901px)').matches;
+  const COMPACT = '(max-width: 900px), (max-aspect-ratio: 4/5) and (max-width: 1400px)';
+  const WIDE = '(min-width: 901px) and (min-aspect-ratio: 4/5), (min-width: 1401px)';
+  const isDesktop = () => !matchMedia(COMPACT).matches;
   const ease = (p) => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
   if (hasGsap) gsap.registerPlugin(ScrollTrigger);
@@ -76,7 +78,7 @@
 
     function build() {
       segs = []; roots = []; leaves = []; seed = 7;
-      mobile = W < 900;
+      mobile = !isDesktop();
       gy = H * (mobile ? .96 : .86); bx = W * (mobile ? .5 : .70);
       let trunk = H * .2;
       if (mobile) {
@@ -180,12 +182,12 @@
     });
     if (reduced || !hasGsap) { show(words.length); return; }
     const mm = gsap.matchMedia();
-    mm.add('(min-width: 901px)', () => {
+    mm.add(WIDE, () => {
         const st = ScrollTrigger.create({ trigger: '#question', start: 'top top', end: '+=120%', pin: true, scrub: true,
           onUpdate: (s) => show(Math.round(s.progress * (words.length + .4))) });
         return () => st.kill();
       });
-    mm.add('(max-width: 900px)', () => {
+    mm.add(COMPACT, () => {
         const st = ScrollTrigger.create({ trigger: '#venn', start: 'top 80%', end: 'bottom 40%', scrub: true,
           onUpdate: (s) => show(Math.round(s.progress * words.length)) });
         return () => st.kill();
@@ -198,17 +200,17 @@
     const DATA = [
       { name: 'Succession', topics: [
         ['Succession planning', 'Whether, when and how families plan the transfer of leadership and ownership, and what makes a plan hold.'],
-        ['Succession readiness', 'When is a successor ready, and who decides? The signals families, boards and staff read before a handover.'],
-        ['Intergenerational transition', 'The years around a handover, when two generations share the institution.']] },
+        ['Succession readiness', 'When is a successor ready, and who decides? The signals families, boards and employees read before a handover.'],
+        ['Intergenerational transition', 'The years around a handover, when two generations share the business.']] },
       { name: 'Next-generation leadership', topics: [
         ['Founder and successor relationships', 'Trust, mentoring and letting go between the generation that built and the one that inherits.'],
         ['Next-generation leadership', 'How successors build legitimacy, competence and commitment of their own.']] },
       { name: 'Governance', topics: [
-        ['Family enterprise governance', 'Boards, family councils and decision rights that keep family and business in balance.'],
+        ['Family business governance', 'Boards, family councils and decision rights that keep family and business in balance.'],
         ['Family and business dynamics', 'How relationships, values and identity shape business decisions, and the reverse.']] },
       { name: 'Continuity and context', topics: [
-        ['Family business sustainability', 'What lets a family enterprise last beyond one generation.'],
-        ['Family-owned educational enterprises', 'Schools and colleges owned and led by families, a large and little-studied sector in Nepal.'],
+        ['Family business sustainability', 'What lets a family business last beyond one generation: strategy, renewal and stewardship.'],
+        ['Family businesses in Nepal', 'Family firms in trade, manufacturing, hospitality, education and services: a large and little-studied part of the economy.'],
         ['South Asia and emerging economies', 'Succession in cultural and institutional settings that most research has not covered.']] }
     ];
     const wrap = $('#net'), svg = $('#netSvg'), btns = $('#netButtons'), card = $('#netCard');
@@ -260,14 +262,14 @@
     setActive(0);
     if (reduced || !hasGsap) return;
     const mm = gsap.matchMedia();
-    mm.add('(min-width: 901px)', () => {
+    mm.add(WIDE, () => {
         const dist = () => track.scrollWidth - track.parentElement.clientWidth + 20;
         const tw = gsap.to(track, { x: () => -dist(), ease: 'none',
           scrollTrigger: { trigger: '#studyPin', start: 'top top', end: () => '+=' + dist() * 1.1, pin: true, scrub: 0.6, invalidateOnRefresh: true,
             onUpdate: (s) => setActive(Math.min(cards.length - 1, Math.floor(s.progress * cards.length * .999))) } });
         return () => { tw.scrollTrigger?.kill(); tw.kill(); gsap.set(track, { x: 0 }); };
       });
-    mm.add('(max-width: 900px)', () => {
+    mm.add(COMPACT, () => {
         const sc = track.parentElement;
         const fn = () => setActive(Math.round(sc.scrollLeft / (cards[0].offsetWidth + 24)));
         sc.addEventListener('scroll', fn, { passive: true });
