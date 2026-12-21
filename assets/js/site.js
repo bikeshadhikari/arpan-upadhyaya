@@ -339,7 +339,7 @@
     mm.add(WIDE, () => {
       const dist = () => track.scrollWidth - track.parentElement.clientWidth + 20;
       const tw = gsap.to(track, { x: () => -dist(), ease: 'none',
-        scrollTrigger: { trigger: '#studyPin', start: 'top top', end: () => '+=' + dist() * 1.1, pin: true, scrub: 0.6, invalidateOnRefresh: true,
+        scrollTrigger: { trigger: '#studyPin', start: () => ($('#studyPin').offsetHeight > innerHeight ? 'bottom bottom' : 'top top'), end: () => '+=' + dist() * 1.1, pin: true, scrub: 0.6, invalidateOnRefresh: true,
           onUpdate: (s) => setActive(Math.min(cards.length - 1, Math.floor(s.progress * cards.length * .999))) } });
       return () => { tw.scrollTrigger?.kill(); tw.kill(); gsap.set(track, { x: 0 }); };
     });
