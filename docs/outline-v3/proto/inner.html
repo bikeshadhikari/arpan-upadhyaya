@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Inner pages</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{overflow:visible;height:auto;width:1600px;background:#D9DED2;padding:60px 48px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.pg{height:980px;border-radius:20px;overflow:hidden;position:relative;box-shadow:0 20px 50px rgba(23,37,31,.18)}
+.cap{font:500 20px var(--display);color:var(--deodar);margin:0 0 12px 6px}
+.cap i{font:italic 300 16px var(--text);color:var(--granite);margin-left:10px}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:22px 34px;font:400 14px var(--display)}
+.bar .m{font:600 17px var(--display)}
+.bar nav{display:flex;gap:20px}
+h1{font:200 80px/.92 var(--display);letter-spacing:-.04em;font-variation-settings:"wdth" 78,"opsz" 96}
+h1 b{font-weight:680;font-variation-settings:"wdth" 100,"opsz" 96}
+p{font:300 16px/1.6 var(--text)}
+/* about */
+.ab{background:var(--deodar);color:var(--snow)}
+.ab .ph{position:absolute;right:0;top:0;width:52%;height:620px;background:linear-gradient(160deg,#36403B,#17251F)}
+.ab .ph .f{position:absolute;left:10%;right:10%;bottom:0;height:86%}
+.ab .t{position:absolute;left:34px;top:150px;width:360px}
+.ab .t p{color:#C9D0C1;margin-top:22px}
+.ab .tl{position:absolute;left:34px;right:34px;bottom:40px;height:280px}
+.ab .tl .ring{position:absolute;left:0;top:0;width:260px;height:260px}
+.ab .tl ul{position:absolute;left:300px;right:0;top:6px;list-style:none;font:300 15px/1.5 var(--text);color:#C9D0C1}
+.ab .tl li{display:grid;grid-template-columns:90px 1fr;padding:10px 0;border-bottom:1px solid rgba(181,190,164,.2)}
+.ab .tl li b{font:500 15px var(--display);color:var(--snow)}
+/* lens */
+.ln{background:var(--snow);color:var(--deodar)}
+.ln .t{padding:60px 34px 0}
+.ln .steps{display:flex;gap:8px;margin:30px 34px 0}
+.ln .steps span{flex:1;height:5px;border-radius:5px;background:#D5DBC8}
+.ln .steps span.on{background:var(--deodar)}
+.ln .card{margin:30px 34px;background:#fff;border-radius:22px;padding:30px}
+.ln .card h3{font:500 26px/1.2 var(--display);font-variation-settings:"wdth" 88;margin-bottom:22px}
+.ln .opt{border:1px solid #D5DBC8;border-radius:14px;padding:16px 18px;margin-bottom:10px;font:300 16px var(--text)}
+.ln .opt.on{border-color:var(--deodar);background:#ECEFE8}
+.ln .mini{position:absolute;right:34px;bottom:34px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 50% 60%,#ECEFE8,#D5DBC8)}
+/* article */
+.ar{background:var(--snow-2);color:var(--deodar)}
+.ar .prog{position:absolute;left:0;top:0;height:4px;width:42%;background:var(--glow)}
+.ar .t{padding:50px 90px 0}
+.ar .t .k{font:italic 300 15px var(--text);color:var(--granite);margin-bottom:16px}
+.ar .t h1{font-size:58px}
+.ar .body{padding:30px 90px;columns:1}
+.ar .body p{font-size:18px;line-height:1.75;margin-bottom:18px;color:#2B3832}
+.ar .pull{margin:10px 90px 20px;padding:26px 0;border-top:1px solid #D5DBC8;border-bottom:1px solid #D5DBC8;font:300 30px/1.25 var(--display);font-variation-settings:"wdth" 86}
+.ar .side{position:absolute;left:24px;top:330px;display:flex;flex-direction:column;gap:12px}
+.ar .side span{width:36px;height:36px;border-radius:50%;border:1px solid #B5BEA4}
+.ar .note{position:absolute;right:30px;top:560px;width:150px;font:italic 300 13px/1.5 var(--text);color:var(--granite);border-left:2px solid var(--glow);padding-left:10px}
+/* engage */
+.en{background:linear-gradient(180deg,var(--snow-2),#F3E4D8);color:var(--deodar)}
+.en .t{padding:50px 34px 0}
+.en .path{position:relative;margin:40px 34px 0;height:300px}
+.en .path svg{position:absolute;inset:0;width:100%;height:100%}
+.en .st{position:absolute;width:150px;font:300 14px/1.45 var(--text);color:var(--granite)}
+.en .st b{display:block;font:600 18px var(--display);color:var(--deodar);margin-bottom:4px}
+.en .boxes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 34px}
+.en .bx{background:rgba(255,255,255,.7);border-radius:18px;padding:20px}
+.en .bx b{font:600 17px var(--display);display:block;margin-bottom:6px}
+.en .bx p{font-size:14px;color:var(--granite)}
+</style></head><body>
+<div class="grid">
+ <div><div class="cap">About<i>portrait, belief, growth-ring career timeline</i></div>
+ <div class="pg ab">
+  <div class="ph"><div class="f" id="f1"></div></div>
+  <div class="bar" style="position:relative;z-index:2"><span class="m">Arpan Upadhyaya</span><nav><span>Research</span><span>Writing</span><span>Engage</span><span>About</span></nav></div>
+  <div class="t"><h1>Researcher,<br><b>principal.</b></h1><p>A PhD in family business succession and more than ten years in academic leadership. He believes the future of a family enterprise depends on how well one generation prepares the next.</p></div>
+  <div class="tl"><svg class="ring" viewBox="0 0 260 260" id="ring"></svg>
+   <ul><li><b>Now</b>Principal, Apollo International College</li><li><b>Earlier</b>Academic leadership roles (from CV)</li><li><b>PhD</b>Succession in family-owned schools, Nepal</li><li><b>Teaching</b>Management and leadership (from CV)</li></ul></div>
+ </div></div>
+
+ <div><div class="cap">Readiness Lens<i>eight questions, the tree grows as you answer</i></div>
+ <div class="pg ln">
+  <div class="bar"><span class="m">Readiness Lens</span><span>Question 3 of 8</span></div>
+  <div class="steps"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="t"><h1 style="font-size:56px">Has a successor been <b>named?</b></h1></div>
+  <div class="card"><h3>Which is closest to your situation?</h3>
+   <div class="opt">No one has been discussed yet</div><div class="opt on">One or two family members are being considered</div><div class="opt">A successor is named but not yet accepted by staff or board</div><div class="opt">A successor is named, developing, and accepted</div></div>
+  <div class="mini"><svg viewBox="0 0 230 230"><path d="M115 200 L115 110" stroke="#17251F" stroke-width="10"/><path d="M80 200 L80 140" stroke="#36403B" stroke-width="4"/><circle cx="115" cy="95" r="52" fill="#B5BEA4" opacity=".8"/><circle cx="96" cy="84" r="6" fill="#EFB394"/><line x1="40" y1="200" x2="190" y2="200" stroke="#36403B"/></svg></div>
+  <p style="position:absolute;left:34px;bottom:44px;width:360px;color:var(--granite);font-size:14px">Result: a readiness profile, three next steps, and an option to book a conversation. Answers stay in the browser unless sent.</p>
+ </div></div>
+
+ <div><div class="cap">Insight article<i>reading progress, margin notes, share rail</i></div>
+ <div class="pg ar"><div class="prog"></div>
+  <div class="bar"><span class="m">Arpan Upadhyaya</span><span>8 min read</span></div>
+  <div class="side"><span></span><span></span><span></span></div>
+  <div class="t"><div class="k">Essay on founders and succession</div><h1>Why founders find it hardest to <b>let go</b></h1></div>
+  <div class="body"><p>Placeholder body text in the reading measure. Articles use Literata at 18px with generous leading, one column, around 68 characters a line.</p><p>Citations appear as margin notes on wide screens and as tap-to-open notes on phones.</p></div>
+  <div class="pull">Placeholder pull quote set in the display face, one per article at most.</div>
+  <div class="body"><p>The article closes with related research, a Continuity Letter sign-up and a route to advisory.</p></div>
+  <div style="margin:30px 90px;display:grid;grid-template-columns:1fr 1fr;gap:14px"><div style="background:#fff;border-radius:16px;padding:20px;font:500 17px var(--display)">Related: Successor legitimacy is earned twice</div><div style="background:var(--deodar);color:var(--snow);border-radius:16px;padding:20px;font:500 17px var(--display)">The Continuity Letter<br><span style="font:300 14px var(--text);color:var(--lichen)">Four notes a year</span></div></div>
+  <div class="note">Margin note: reference to a source appears here.</div>
+ </div></div>
+
+ <div><div class="cap">Engage<i>the advisory path as a climb, then formats</i></div>
+ <div class="pg en">
+  <div class="bar"><span class="m">Arpan Upadhyaya</span><span style="padding:9px 16px;border-radius:30px;background:var(--deodar);color:var(--snow)">Start a conversation</span></div>
+  <div class="t"><h1 style="font-size:64px">From readiness to <b>continuity</b></h1></div>
+  <div class="path"><svg viewBox="0 0 700 300" preserveAspectRatio="none"><path d="M0 300 L0 250 L180 200 L330 140 L480 90 L620 20 L700 40 L700 300Z" fill="#E7D3C4"/><path d="M40 250 C 200 220, 300 160, 420 110 S 600 30, 640 26" stroke="#17251F" stroke-dasharray="2 7" stroke-width="2" fill="none"/><circle cx="60" cy="246" r="7" fill="#17251F"/><circle cx="250" cy="190" r="7" fill="#17251F"/><circle cx="440" cy="104" r="7" fill="#17251F"/><circle cx="640" cy="26" r="9" fill="#A3243A"/></svg>
+   <div class="st" style="left:40px;top:150px"><b>Diagnose</b>Readiness review and interviews</div>
+   <div class="st" style="left:220px;top:80px"><b>Design</b>Succession and governance plan</div>
+   <div class="st" style="left:400px;top:150px"><b>Develop</b>Successor and leader coaching</div>
+   <div class="st" style="left:520px;top:60px;width:130px"><b>Sustain</b>Family council, yearly review</div></div>
+  <div class="boxes"><div class="bx"><b>Speaking</b><p>Keynotes and panels on succession and next-generation leadership.</p></div><div class="bx"><b>Executive education</b><p>Programmes for owners, successors and boards.</p></div><div class="bx"><b>Research collaboration</b><p>Comparative and cross-cultural studies.</p></div><div class="bx"><b>Media kit</b><p>Bio, photos and topics to download.</p></div></div>
+ </div></div>
+</div>
+<script src="shared.js"></script>
+<script>
+document.getElementById('f1').innerHTML = figure({ body: '#0f1814', rim: '#EFB394', side: 'right' });
+let h=''; for(let i=1;i<=9;i++){h+=`<circle cx="130" cy="130" r="${i*13+(i%3)}" fill="none" stroke="${i==9?'#EFB394':'#B5BEA4'}" stroke-width="${i==9?2:1}" opacity="${.3+i*.07}"/>`;}
+document.getElementById('ring').innerHTML=h+'<circle cx="130" cy="130" r="4" fill="#EFB394"/>';
+</script></body></html>

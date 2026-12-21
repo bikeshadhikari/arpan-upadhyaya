@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Hero 4: Generations Slider</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{background:#0e1712;cursor:ew-resize}
+.side{position:absolute;inset:0;overflow:hidden}
+.then{background:radial-gradient(80% 90% at 30% 60%,#5a4a36 0%,#2c241b 60%,#17130e 100%);filter:sepia(.2)}
+.now{background:linear-gradient(160deg,#F6F7F3 0%,#ECEFE8 55%,#D9E0D0 100%);clip-path:inset(0 0 0 var(--cut))}
+.grain{position:absolute;inset:0;opacity:.18;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.fig{position:absolute;bottom:0;height:74%;width:26%}
+.then .fig{left:1%;opacity:.9}
+.now .fig{right:1%}
+.word{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;font-size:200px;line-height:1;letter-spacing:-.04em}
+.then .word{font:italic 300 200px/1 var(--text);color:#E8D3B0;letter-spacing:-.02em}
+.now .word{font-family:var(--display);font-weight:650;font-variation-settings:"wdth" 92,"opsz" 96;color:var(--deodar)}
+.meta{position:absolute;top:62%;font:300 17px/1.55 var(--text);width:360px}
+.then .meta{left:calc(var(--cut) - 410px);text-align:right;color:#D8C7A9}
+.now .meta{left:calc(var(--cut) + 50px);color:var(--granite)}
+.meta b{display:block;font:500 15px var(--display);margin-bottom:6px}
+.handle{position:absolute;top:0;bottom:0;left:var(--cut);width:2px;margin-left:-1px;background:var(--glow-2);z-index:4}
+.knob{position:absolute;top:62%;left:50%;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;background:var(--glow-2);color:var(--deodar);display:flex;align-items:center;justify-content:center;font:500 13px/1.1 var(--display);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.q{position:absolute;left:0;right:0;bottom:40px;text-align:center;z-index:5;font:400 22px var(--display);font-variation-settings:"wdth" 90}
+.q span{background:rgba(23,37,31,.88);color:var(--snow);padding:12px 22px;border-radius:40px}
+.top{z-index:6}
+.top .nav{background:rgba(23,37,31,.88);padding:6px 6px 6px 22px;border-radius:40px;align-items:center}.top .nav a{color:var(--snow)}.top .nav .cta{background:var(--glow-2);color:var(--deodar)}
+.tag{position:absolute;top:120px;font:italic 13px var(--text)}
+.then .tag{left:56px;color:#C9B48F}
+.now .tag{right:56px;color:var(--granite)}
+</style></head><body style="--cut:52%">
+<script src="shared.js"></script><script>document.write(header())</script>
+<div class="side then"><div class="grain"></div><div class="fig" id="f1"></div>
+  <div class="tag">Placeholder: archival photo of a founder in their institution, 1990s</div>
+  <div class="word">Founder</div>
+  <div class="meta"><b>The first generation</b>Built on personal vision, trust and sacrifice. Authority lives in one person.</div></div>
+<div class="side now"><div class="fig" id="f2"></div>
+  <div class="tag">Placeholder: new portrait in a contemporary setting</div>
+  <div class="word">Successor</div>
+  <div class="meta"><b>The next generation</b>Must earn legitimacy, professionalise, and keep the founding identity alive.</div></div>
+<div class="handle"><div class="knob">Drag<br>across</div></div>
+<div class="q"><span>Who decides when it is time? My research asks that question.</span></div>
+<script>
+document.getElementById('f1').innerHTML = figure({ body: '#20190f', rim: '#E8D3B0', side: 'right' });
+document.getElementById('f2').innerHTML = figure({ body: '#27382f', rim: '#EFB394', side: 'left' });
+let target = 52, cur = 52, auto = true;
+addEventListener('pointermove', e => { auto = false; target = e.clientX / innerWidth * 100; });
+(function loop(t) { if (auto) target = 52 + Math.sin(t / 1400) * 14; cur += (target - cur) * .08; document.body.style.setProperty('--cut', cur + '%'); requestAnimationFrame(loop); })(0);
+</script></body></html>

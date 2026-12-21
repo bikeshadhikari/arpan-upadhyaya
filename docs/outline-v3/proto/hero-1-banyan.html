@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Hero 1: The Living Banyan</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{background:radial-gradient(120% 90% at 85% 8%,#2a3a31 0%,var(--deodar) 45%,#101b16 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.copy{position:absolute;left:56px;top:50%;transform:translateY(-46%);width:560px;z-index:3}
+h1{font:400 104px/.92 var(--display);letter-spacing:-.035em;font-variation-settings:"wdth" 75,"opsz" 96;font-weight:200;color:var(--snow)}
+h1 span{display:block}
+.lede{font:300 20px/1.6 var(--text);color:#C9D0C1;margin:34px 0 38px;max-width:460px}
+.row{display:flex;gap:12px}
+.foot{position:absolute;left:56px;right:56px;bottom:30px;display:flex;justify-content:space-between;align-items:flex-end;z-index:3;font:14px var(--text);color:var(--lichen)}
+.foot .gen{font:italic 300 14px var(--text)}
+.deva{position:absolute;right:40px;top:110px;font:300 15px var(--deva);color:var(--lichen);opacity:.6;z-index:3}
+</style></head><body>
+<script src="shared.js"></script><script>document.write(header())</script>
+<canvas id="c"></canvas>
+<div class="deva">पुस्तादेखि पुस्तासम्म</div>
+<div class="copy">
+  <h1 id="h"><span>Some roots</span><span>become trunks.</span></h1>
+  <p class="lede">Dr. Arpan Upadhyaya studies how family enterprises hand on leadership, ownership and identity, so that the next generation can stand on its own.</p>
+  <div class="row"><a class="btn p">Explore the research</a><a class="btn s">Take the readiness lens</a></div>
+</div>
+<div class="foot"><span>PhD in family business succession. Principal, Apollo International College, Kathmandu</span><span class="gen">Move the cursor: you are the light.</span></div>
+<script>
+const c = document.getElementById('c'), x = c.getContext('2d');
+let W, H, D = Math.min(devicePixelRatio || 1, 2), segs = [], roots = [], leaves = [], t0 = performance.now();
+const m = { x: .8, y: .2, tx: .8, ty: .2, vx: 0 };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function build() {
+  segs = []; roots = []; leaves = []; seed = 7;
+  const gy = H * .86, bx = W * .70;
+  function br(xa, ya, ang, len, w, d, st) {
+    const xb = xa + Math.cos(ang) * len, yb = ya + Math.sin(ang) * len, dur = .32 + d * .02;
+    segs.push({ xa, ya, xb, yb, w, d, st, dur });
+    if (d >= 7 || len < 10) { for (let i = 0; i < 11; i++) leaves.push({ x: xb + (rnd() - .5) * 60, y: yb + (rnd() - .5) * 34, r: 2 + rnd() * 3.4, st: st + dur + rnd() * .6, ph: rnd() * 6 }); return; }
+    const n = d < 1 ? 3 : d < 2 ? 2 : (rnd() > .45 ? 3 : 2);
+    for (let i = 0; i < n; i++) {
+      const spread = d < 1 ? 0.85 : d < 3 ? 0.7 : 0.5, a = ang + (i - (n - 1) / 2) * spread + (rnd() - .5) * .35;
+      // banyan: pull branches toward horizontal as they age
+      const target = a < -Math.PI / 2 ? -Math.PI * .97 : -0.03;           // banyan limbs reach sideways
+      const na = d >= 1 ? a + (target - a) * (0.1 + d * 0.025) : a;
+      br(xb, yb, na, len * (d < 2 ? .74 : .72), w * .64, d + 1, st + dur * .85);
+    }
+  }
+  br(bx, gy, -Math.PI / 2, H * .2, Math.max(22, W * .016), 0, 0);
+  // aerial roots from mid-canopy branches
+  const cands = segs.filter(s => s.d >= 2 && s.d <= 4 && s.yb < gy - H * .3);
+  cands.sort((a, b) => a.xb - b.xb);
+  const picks = [];
+  for (let i = 0; i < cands.length; i += Math.max(1, Math.floor(cands.length / 26))) picks.push(cands[i]);
+  picks.forEach((s, i) => {
+    const px = (s.xa + s.xb) / 2, py = (s.ya + s.yb) / 2;
+    roots.push({ x: px, y: py, gy, st: 2.6 + i * .09, trunk: false, wob: rnd() * 6 });
+  });
+  // the two roots that become new trunks (generation 2 and 3)
+  const far = roots.slice().sort((a, b) => Math.abs(b.x - bx) - Math.abs(a.x - bx));
+  const left = far.find(r => r.x < bx - W * .08), right = far.find(r => r.x > bx + W * .08);
+  [left, right].filter(Boolean).forEach((r, i) => { r.trunk = true; r.gen = i ? 3 : 2; r.st = 3.2 + i * .5; });
+}
+function size() { W = innerWidth; H = innerHeight; c.width = W * D; c.height = H * D; x.setTransform(D, 0, 0, D, 0, 0); build(); }
+addEventListener('resize', size); size();
+addEventListener('pointermove', e => { m.tx = e.clientX / W; m.ty = e.clientY / H; });
+const ease = p => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
+
+function frame(now) {
+  const t = (now - t0) / 1000;
+  m.vx = (m.tx - m.x); m.x += m.vx * .05; m.y += (m.ty - m.y) * .05;
+  x.clearRect(0, 0, W, H);
+  // dawn light that follows the cursor
+  const lx = m.x * W, ly = m.y * H;
+  let g = x.createRadialGradient(lx, ly, 0, lx, ly, W * .45);
+  g.addColorStop(0, 'rgba(239,179,148,.20)'); g.addColorStop(1, 'rgba(239,179,148,0)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const gy = H * .86, wind = Math.sin(t * .7) * 1.5 + m.vx * 60;
+  // ground mist
+  g = x.createLinearGradient(0, gy - 40, 0, H); g.addColorStop(0, 'rgba(181,190,164,0)'); g.addColorStop(1, 'rgba(181,190,164,.08)');
+  x.fillStyle = g; x.fillRect(0, gy - 40, W, H);
+  x.strokeStyle = 'rgba(181,190,164,.25)'; x.lineWidth = 1; x.beginPath(); x.moveTo(W * .34, gy); x.lineTo(W, gy); x.stroke();
+
+  // aerial roots
+  roots.forEach(r => {
+    const p = ease((t - r.st) / 1.6); if (p <= 0) return;
+    const yEnd = r.y + (r.gy - r.y) * p;
+    const thick = r.trunk ? ease((t - r.st - 1.4) / 2.2) : 0;
+    x.strokeStyle = r.trunk ? `rgba(120,140,125,${.55 + thick * .4})` : 'rgba(150,165,145,.32)';
+    x.lineWidth = r.trunk ? 1 + thick * 13 : .8;
+    x.beginPath(); x.moveTo(r.x, r.y);
+    for (let yy = r.y; yy <= yEnd; yy += 6) x.lineTo(r.x + Math.sin(yy * .03 + r.wob) * (r.trunk ? 1 : 2.5) + wind * .2 * (1 - (yy - r.y) / (r.gy - r.y)), yy);
+    x.stroke();
+    if (r.trunk && thick > .6) {
+      x.globalAlpha = (thick - .6) / .4; x.fillStyle = '#D5DBC8'; x.font = 'italic 300 14px Literata'; x.textAlign = 'center';
+      x.fillText(`generation ${r.gen}`, r.x, r.gy + 26); x.globalAlpha = 1;
+    }
+  });
+  // branches
+  segs.forEach(s => {
+    const p = ease((t - s.st) / s.dur); if (p <= 0) return;
+    const sway = wind * s.d * .25;
+    const xb = s.xa + (s.xb - s.xa) * p + sway * p, yb = s.ya + (s.yb - s.ya) * p;
+    x.strokeStyle = s.d < 2 ? '#5B6F63' : `rgba(110,130,115,${1 - s.d * .07})`;
+    x.lineWidth = Math.max(.7, s.w); x.lineCap = 'round';
+    x.beginPath(); x.moveTo(s.xa + wind * (s.d - 1) * .25 * (s.d > 0), s.ya); x.lineTo(xb, yb); x.stroke();
+  });
+  if (t > 1.3) { x.globalAlpha = Math.max(0, Math.min(1, (t - 5.4))); x.fillStyle = '#D5DBC8'; x.font = 'italic 300 14px Literata'; x.textAlign = 'center'; x.fillText('generation 1', W * .70, gy + 26); x.globalAlpha = 1; }
+  // leaves: brighten near the light
+  leaves.forEach(l => {
+    const p = ease((t - l.st) / .8); if (p <= 0) return;
+    const sx = l.x + Math.sin(t * 1.3 + l.ph) * 1.6 + wind * 1.3, sy = l.y + Math.cos(t * 1.1 + l.ph) * 1.2;
+    const d = Math.hypot(sx - lx, sy - ly), near = Math.max(0, 1 - d / 260);
+    x.fillStyle = `rgba(${181 + near * 58},${190 - near * 11},${164 - near * 16},${(.32 + near * .55) * p})`;
+    x.beginPath(); x.ellipse(sx, sy, l.r * p, l.r * .62 * p, l.ph, 0, 7); x.fill();
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// headline grows: light + condensed (seedling) to heavy + wide (trunk)
+const h = document.getElementById('h');
+(function grow(now) { const p = ease(((now - t0) / 1000 - .3) / 2.6); h.style.fontWeight = 200 + p * 420; h.style.fontVariationSettings = `"wdth" ${75 + p * 25},"opsz" 96`; if (p < 1) requestAnimationFrame(grow); })(t0);
+</script></body></html>

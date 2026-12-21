@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Hero 3: The Handover</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{background:#0c1410}
+.film{position:absolute;inset:0;overflow:hidden}
+.scene{position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 58%,#3b3a33 0%,#18211c 55%,#0c1410 100%)}
+.glow{position:absolute;left:50%;top:56%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgba(247,217,194,.55),rgba(239,179,148,.18) 35%,transparent 68%);animation:pulse 4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.85}}
+.p{position:absolute;bottom:9vh;height:64%;width:24%;filter:blur(3px);opacity:.75}
+.p.a{left:20%} .p.b{right:20%}
+.grain{position:absolute;inset:0;opacity:.12;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.bars:before,.bars:after{content:"";position:absolute;left:0;right:0;height:9vh;background:#070c0a;z-index:2}
+.bars:before{top:0}.bars:after{bottom:0}
+.cap{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;z-index:3}
+.cap h1{font:300 120px/1 var(--display);letter-spacing:-.04em;font-variation-settings:"wdth" 80,"opsz" 96;color:var(--snow);text-shadow:0 10px 60px rgba(0,0,0,.5)}
+.cap h1 span{display:inline-block;opacity:0;transform:translateY(24px);filter:blur(8px);transition:all .9s cubic-bezier(.2,.7,.1,1)}
+.cap h1 span.on{opacity:1;transform:none;filter:none}
+.sub{position:absolute;left:56px;bottom:calc(9vh + 34px);z-index:3;width:520px;font:300 18px/1.6 var(--text);color:#D2D7CB}
+.scrub{position:absolute;right:56px;bottom:calc(9vh + 40px);z-index:3;width:520px}
+.scrub .track{height:2px;background:rgba(236,239,232,.18);position:relative}
+.scrub .fill{position:absolute;inset:0 auto 0 0;width:44%;background:var(--glow-2)}
+.scrub .ch{display:flex;justify-content:space-between;margin-top:14px;font:400 14px var(--display);color:var(--lichen)}
+.scrub .ch b{color:var(--snow);font-weight:500}
+.top{z-index:6}
+.note{position:absolute;left:0;right:0;top:calc(9vh + 92px);text-align:center;z-index:3;font:italic 13px var(--text);color:var(--lichen);opacity:.8}
+</style></head><body>
+<script src="shared.js"></script><script>document.write(header())</script>
+<div class="film bars">
+  <div class="scene"></div>
+  <div class="glow"></div>
+  <div class="p a" id="pa"></div><div class="p b" id="pb"></div>
+  <div class="grain"></div>
+</div>
+<div class="note">Placeholder frame. Final: a scroll-scrubbed film of two hands passing the institution's key, from the photo shoot.</div>
+<div class="cap"><h1 id="cap"></h1></div>
+<p class="sub">Every family enterprise reaches this moment. Dr. Arpan Upadhyaya researches what makes it hold.</p>
+<div class="scrub"><div class="track"><div class="fill" id="fill"></div></div>
+  <div class="ch"><span>A founder builds</span><b>A family decides</b><span>A successor leads</span></div></div>
+<script>
+document.getElementById('pa').innerHTML = figure({ body: '#141d18', rim: '#F7D9C2', side: 'right' });
+document.getElementById('pb').innerHTML = figure({ body: '#141d18', rim: '#F7D9C2', side: 'left' });
+const lines = ['A founder builds.', 'A family decides.', 'A successor leads.'];
+const cap = document.getElementById('cap'), fill = document.getElementById('fill'); let i = 1;
+function show(n) {
+  cap.innerHTML = lines[n].split(' ').map(w => `<span>${w}</span>`).join(' ');
+  [...cap.children].forEach((s, k) => setTimeout(() => s.classList.add('on'), 120 + k * 140));
+  fill.style.width = (n * 50 + 6) + '%';
+}
+show(i); setInterval(() => { i = (i + 1) % 3; show(i); }, 3200);
+</script></body></html>
