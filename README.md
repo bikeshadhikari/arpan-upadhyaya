@@ -55,6 +55,34 @@ Edit `assets/data/site.json`:
 - `work[]`: add real publications (title, venue, year, link) once available.
 - `journey[]`: add named previous institutions and dates.
 
+## Admin dashboard and maintenance mode
+
+The site has an admin dashboard at **/admin**. Phase 1 includes:
+
+- **Maintenance mode.** One switch puts the whole site under maintenance. The heading, message and small note on the maintenance page are editable, with a live desktop and mobile preview.
+- While maintenance is on, a signed-in admin still sees the full site. Vercel preview deployments always show the full site.
+- The site **starts under maintenance** until it is switched off from the dashboard.
+
+### One-time setup on Vercel
+
+1. **Admin password:** Project, then Settings, then Environment Variables. Add `ADMIN_PASSWORD`. Optional: `ADMIN_USERNAME` (default `admin`) and `SESSION_SECRET` (long random text).
+2. **Storage:** Project, then the Storage tab, then Create Database, then **Upstash for Redis** (free). Connect it to this project. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+3. **Redeploy** the latest production deployment.
+
+Until storage is connected, the site uses the built-in defaults (maintenance on) and the dashboard cannot save.
+
+### How it works
+
+```
+middleware.js              runs before every page: shows the maintenance page (HTTP 503) when on
+api/session.js             sign in / sign out (signed, HttpOnly cookie; rate-limited)
+api/admin/maintenance.js   read / save maintenance settings (admin only)
+lib/                       shared code: auth, storage (Upstash REST), maintenance page template
+admin/                     the dashboard (no build step)
+scripts/dev-server.js      local stand-in for Vercel:  ADMIN_PASSWORD=x FAKE_KV=1 npm run dev
+scripts/test.js            end-to-end checks:  npm test
+```
+
 ## Back end (next phase): plan
 
 The front end is already wired for it:
