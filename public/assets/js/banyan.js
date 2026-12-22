@@ -312,7 +312,7 @@
       const label = () => { b.textContent = g.on ? `Remove generation ${n}` : `Bring back generation ${n}`; };
       label();
       b.addEventListener('click', () => {
-        g.on = !g.on; label(); g.until = performance.now() + 2200;
+        g.on = !g.on; label(); g.until = performance.now() + 2200; if (typeof wake === 'function') wake();
         live.textContent = g.on ? `Generation ${n} is back.` : `Generation ${n} removed. The tree is smaller.`;
         if (reduced) { g.a = g.on ? 1 : 0; requestAnimationFrame(frame); }
       });
@@ -426,7 +426,7 @@
         }
       });
       });
-      wood = { ox, oy, width: pw, height: ph };
+      wood = { ox, oy, width: pw, height: ph }; woodAll = null;
 
       // leaf cluster sprites
       const R0 = 0.06 * S * D, cache = new Map();
@@ -439,7 +439,7 @@
     }
 
     function size() {
-      D = Math.min(devicePixelRatio || 1, 2);
+      D = Math.min(devicePixelRatio || 1, 1.5); // sharper is not visible here, and costs memory
       W = hero.clientWidth; H = hero.clientHeight;
       canvas.width = W * D; canvas.height = H * D;
       shadow.width = Math.max(1, (W / 10) | 0); shadow.height = Math.max(1, (H / 10) | 0);
@@ -454,7 +454,18 @@
 
     function wind(t) { return Math.sin(t * 0.55) * 0.6 + Math.sin(t * 1.6 + 1) * 0.22 + Math.sin(t * 0.21) * 0.3 + m.gust; }
 
+    let lastDraw = 0, woodAll = null, sleeping = false, force = false;
+    const wake = () => { if (sleeping && running) { sleeping = false; requestAnimationFrame(frame); } };
     function frame(now) {
+      // After the intro, the slow sway needs no more than 30 frames a second, and 15 when idle.
+      // With nobody moving the pointer for a while, the tree rests on its last frame.
+      if (!reduced && now - t0 > 9000) {
+        const busy = now < gens[-1].until || now < gens[1].until || (gens[-1].a % 1) || (gens[1].a % 1);
+        if (!busy && !force && now - Math.max(m.last, t0 + 9000) > 15000) { sleeping = true; return; }
+        const gap = now - m.last > 5000 && !busy ? 66 : 33;
+        if (now - lastDraw < gap - 4) { if (running) requestAnimationFrame(frame); return; }
+      }
+      lastDraw = now; const once = force; force = false;
       const t = reduced ? 60 : (now - t0) / 1000, dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now;
       // generations leaving or returning, and the smaller tree settling back to the centre
       [-1, 1].forEach((side) => {
@@ -569,7 +580,14 @@
 
       // the wood, revealed from the ground up while the tree grows
       const top = Math.floor(wood.height * (1 - grow));
-      [-1, 1, 0].forEach((side) => {
+      const settled = grow >= 1 && grown(-1) >= 0.85 && grown(1) >= 0.85 && gens[-1].a === 1 && gens[1].a === 1;
+      if (settled) {
+        if (!woodAll) {
+          woodAll = document.createElement('canvas'); woodAll.width = wood.width; woodAll.height = wood.height;
+          const wg = woodAll.getContext('2d'); [-1, 1, 0].forEach((sd) => wg.drawImage(woods[sd], 0, 0));
+        }
+        bx.drawImage(woodAll, GX - wood.ox, GY - wood.oy);
+      } else [-1, 1, 0].forEach((side) => {
         const wa = side ? easeOut(gens[side].a / 0.6) : 1; if (wa <= 0) return;
         bx.globalAlpha = wa;
         const sink = GY - wood.oy + (1 - wa) * 0.015 * S * D;
@@ -609,7 +627,7 @@
           ctx.restore();
         }
       }
-      if (running && !reduced) requestAnimationFrame(frame);
+      if (running && !reduced && !(once && sleeping)) requestAnimationFrame(frame);
     }
 
     size();
@@ -622,18 +640,26 @@
       const r = hero.getBoundingClientRect();
       m.tx = (e.clientX - r.left) / W; m.ty = (e.clientY - r.top) / H; m.px = e.clientX - r.left; m.py = e.clientY - r.top; m.last = performance.now();
       nearTrunk(m.px, m.py);
-      if (reduced) requestAnimationFrame(frame);
+      if (reduced) requestAnimationFrame(frame); else wake();
     });
     hero.addEventListener('pointerleave', () => { m.px = m.py = -9999; });
-    hero.addEventListener('pointerdown', (e) => { const r = hero.getBoundingClientRect(); nearTrunk(e.clientX - r.left, e.clientY - r.top); });
+    hero.addEventListener('pointerdown', (e) => { const r = hero.getBoundingClientRect(); m.last = performance.now(); nearTrunk(e.clientX - r.left, e.clientY - r.top); wake(); });
+    hero.addEventListener('focusin', () => { m.last = performance.now(); wake(); });
     new IntersectionObserver(([en]) => {
       const was = running; running = en.isIntersecting;
-      if (running && !was && !reduced) requestAnimationFrame(frame);
+      if (running && !was && !reduced) { m.last = performance.now(); sleeping = false; requestAnimationFrame(frame); }
     }).observe(hero);
     requestAnimationFrame(frame);
+    // Give the drawing memory back as the page goes, so a reload never holds two copies.
+    addEventListener('pagehide', () => {
+      running = false;
+      [canvas, buf, shadow, ground, woodAll, ...Object.values(woods)].forEach((c) => { if (c) c.width = c.height = 0; });
+      sprites = []; woods = {}; woodAll = null;
+    });
+    addEventListener('pageshow', (e) => { if (e.persisted) { size(); running = true; requestAnimationFrame(frame); } });
     // Paint once more when the animation loop is not running (reduced motion, or off screen).
     // Never start a second loop while one runs.
-    const paint = () => { if (reduced || !running) requestAnimationFrame(frame); };
+    const paint = () => { if (reduced || !running || sleeping) { force = true; requestAnimationFrame(frame); } };
     // Resizing clears the canvas, so it always needs a paint.
     return { redraw: paint, relayout: () => { size(); paint(); } };
   }
