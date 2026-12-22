@@ -11,13 +11,24 @@ export const config = {
   matcher: ['/((?!api/|admin|lib/|assets/|_next/|_vercel|favicon|robots\\.txt|.*\\.(?:css|js|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|mp4|webm|woff2?|ttf|json|xml|txt|pdf)$).*)']
 };
 
+// The setting is read at most every 10 seconds per server instance, so pages
+// are not slowed by a database call on every visit.
+let memo = { at: 0, value: null };
+async function maintenanceSetting() {
+  const ttl = Number(process.env.MAINTENANCE_CACHE_MS ?? 10000);
+  if (memo.value && Date.now() - memo.at < ttl) return memo.value;
+  const value = await getMaintenance();
+  memo = { at: Date.now(), value };
+  return value;
+}
+
 export async function proxy(request) {
   const env = process.env;
   if (env.VERCEL_ENV && env.VERCEL_ENV !== 'production') return NextResponse.next();
 
   let m = DEFAULT_MAINTENANCE;
   try {
-    m = await getMaintenance();
+    m = await maintenanceSetting();
     if (!m.enabled) return NextResponse.next();
     if (await readSession(request)) return NextResponse.next();
   } catch {

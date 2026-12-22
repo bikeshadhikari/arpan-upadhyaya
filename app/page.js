@@ -1,10 +1,9 @@
 import Shell from '../components/Shell.js';
 import Home from '../components/Home.js';
 import { loadContent, loadWritings } from '../lib/view.js';
-import { origin } from '../lib/origin.js';
 
 export async function generateMetadata() {
-  return { alternates: { canonical: (await origin()) + '/' } };
+  return { alternates: { canonical: '/' } };
 }
 
 export default async function HomePage() {

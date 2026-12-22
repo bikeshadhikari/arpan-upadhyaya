@@ -176,8 +176,8 @@
     <!-- Home sections -->
     <section class="view" data-view="sections" hidden>
       <div class="split sections-split">
-        <article class="card"><div class="card-head"><h2>Sections, in page order</h2><span class="muted small">Switch off to hide</span></div><ol class="sec-list" id="secList"></ol></article>
-        <article class="card editor-card" id="secEditor"><p class="muted">Choose a section to edit its text.</p></article>
+        <article class="card"><div class="card-head"><h2>Sections, in page order</h2></div><ol class="sec-list" id="secList"></ol></article>
+        <article class="card editor-card" id="secEditor"><p class="muted">Loading</p></article>
       </div>
     </section>
 
@@ -210,6 +210,7 @@
     <section class="view" data-view="media" hidden>
       <article class="card">
         <div class="card-head"><h2>Media library</h2><label class="btn primary"><svg><use href="#i-upload"/></svg>Upload files<input type="file" id="mediaInput" multiple accept="image/*,application/pdf" hidden></label></div>
+        <div id="mediaNotice"></div>
         <div class="drop" id="mediaDrop"><svg><use href="#i-upload"/></svg><span>Drop photos or PDFs here</span><small class="muted">JPG, PNG, WebP, AVIF, GIF or PDF, up to 40 MB</small></div>
         <div class="media-grid" id="mediaGrid"></div>
       </article>
@@ -258,6 +259,10 @@
     <p class="muted" id="cText"></p>
     <div class="row end"><button class="btn ghost" value="cancel">Cancel</button><button class="btn primary" value="ok" id="cOk">Confirm</button></div>
   </form>
+</dialog>
+<dialog id="picker" class="dialog wide">
+  <div class="card-head"><h2 id="pickerTitle">Choose a file</h2><form method="dialog"><button class="icon-btn" aria-label="Close" value="cancel">&times;</button></form></div>
+  <div id="pickerBody"></div>
 </dialog>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 

@@ -598,7 +598,7 @@
         if (la > 0) {
           ctx.save(); ctx.globalAlpha = la;
           ctx.fillStyle = ctx.strokeStyle = dark ? 'rgba(236,224,204,.78)' : 'rgba(42,30,20,.82)';
-          ctx.font = `italic 400 ${15 * D}px Literata, Georgia, serif`; ctx.textAlign = 'center'; ctx.lineWidth = 1.2 * D;
+          ctx.font = `italic 400 ${15 * D}px ${getComputedStyle(document.body).fontFamily}`; ctx.textAlign = 'center'; ctx.lineWidth = 1.2 * D;
           tree.trunks.forEach((tr) => {
             const born = tr.side ? clamp((t - STAGE[tr.side] - STAGE_LEN + 0.2) / 0.8) : 1;
             ctx.globalAlpha = la * born * easeOut(ga(tr.side) * 1.5 - 0.5); if (ctx.globalAlpha <= 0) return;
@@ -638,5 +638,6 @@
     return { redraw: paint, relayout: () => { size(); paint(); } };
   }
 
-  window.Banyan = { mount };
+  // The painters are shared with the Readiness Lens tree, so both trees look alike.
+  window.Banyan = { mount, paint: { tube: paintTube, sprites: clusterSprites, levels: LEVELS, bark: BARK } };
 })();
