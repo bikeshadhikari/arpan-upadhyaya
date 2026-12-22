@@ -1,12 +1,14 @@
 import { notFound } from 'next/navigation';
-import { cache } from 'react';
 import Shell from '../../../components/Shell.js';
 import { Article } from '../../../components/Inner.js';
-import { getWriting } from '../../../lib/content.js';
-import { loadContent } from '../../../lib/view.js';
-import { origin } from '../../../lib/origin.js';
+import { loadContent, loadWriting, loadWritings } from '../../../lib/view.js';
 
-const load = cache(async (slug) => (/^[a-z0-9-]+$/.test(slug) ? getWriting({ slug }) : null));
+const load = (slug) => (/^[a-z0-9-]+$/.test(slug) ? loadWriting(slug) : null);
+
+// Published items are built ahead; new ones are built on first visit.
+export async function generateStaticParams() {
+  return (await loadWritings()).map((w) => ({ slug: w.slug }));
+}
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -15,7 +17,7 @@ export async function generateMetadata({ params }) {
   return {
     title: `${w.title} | ${c.settings.fullName}`,
     description: w.excerpt || c.settings.seoDescription,
-    alternates: { canonical: `${await origin()}/writing/${w.slug}` },
+    alternates: { canonical: `/writing/${w.slug}` },
     openGraph: { title: `${w.title} | ${c.settings.fullName}`, description: w.excerpt || c.settings.seoDescription, type: 'article' }
   };
 }

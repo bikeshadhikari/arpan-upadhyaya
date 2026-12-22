@@ -80,21 +80,32 @@
     $$('.nav a').forEach((l) => l.classList.toggle('on', l.getAttribute('href') === '/writing'));
   }
 
-  /* ---------------- growing titles ---------------- */
-  function growTitle(el, from = { w: 200, wd: 75 }, to = null, opts = {}) {
-    if (!el) return;
-    const cs = getComputedStyle(el);
-    const target = to || { w: +cs.getPropertyValue('--w') || 340, wd: +cs.getPropertyValue('--wd') || 84 };
-    if (reduced || !hasGsap) { el.style.setProperty('--w', target.w); el.style.setProperty('--wd', target.wd); return; }
-    const st = { w: from.w, wd: from.wd };
-    const apply = () => { el.style.setProperty('--w', st.w); el.style.setProperty('--wd', st.wd); };
-    apply();
-    gsap.to(st, { w: target.w, wd: target.wd, duration: opts.duration || 1.6, ease: 'power3.out', delay: opts.delay || 0, onUpdate: apply,
-      scrollTrigger: opts.immediate ? undefined : { trigger: el, start: 'top 85%', once: true } });
+  /* ---------------- writing list: filter by type without a reload ---------------- */
+  if ($('#wList')) {
+    const tabs = $$('.filters a');
+    const apply = (f) => {
+      tabs.forEach((t) => { const on = t.dataset.filter === f; t.classList.toggle('on', on); t.setAttribute('aria-current', on); });
+      $$('#wList > li[data-cat]').forEach((li) => (li.hidden = f !== 'all' && li.dataset.cat !== f));
+    };
+    const fromUrl = () => { const c = new URLSearchParams(location.search).get('c'); return c === 'research' || c === 'writing' ? c : 'all'; };
+    apply(fromUrl());
+    tabs.forEach((t) => t.addEventListener('click', (e) => {
+      e.preventDefault();
+      history.pushState(null, '', t.getAttribute('href'));
+      apply(t.dataset.filter);
+    }));
+    addEventListener('popstate', () => apply(fromUrl()));
+  }
+
+  /* ---------------- headings: a quiet fade-up as they enter ---------------- */
+  function growTitle(el, opts = {}) {
+    if (!el || reduced || !hasGsap) return;
+    gsap.fromTo(el, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: opts.duration || 0.9, ease: 'power2.out', delay: opts.delay || 0,
+      scrollTrigger: opts.immediate ? undefined : { trigger: el, start: 'top 88%', once: true } });
   }
   $$('main .grow-title').forEach((el) => { if (el.id !== 'heroTitle') growTitle(el); });
-  growTitle($('#heroTitle'), { w: 200, wd: 75 }, { w: 620, wd: 100 }, { duration: 2.6, delay: 0.3, immediate: true });
-  growTitle($('#closing span:last-child'), { w: 200, wd: 78 }, { w: 700, wd: 100 }, { duration: 2 });
+  growTitle($('#heroTitle'), { duration: 1.1, delay: 0.2, immediate: true });
+  growTitle($('#closing'));
 
   /* ---------------- 1. hero: the living banyan (assets/js/banyan.js) ---------------- */
   $('#banyan') && window.Banyan && (function banyan() {
@@ -301,102 +312,125 @@
     const grass = Array.from({ length: 70 }, () => ({ x: 40 + r() * 740, h: 3 + r() * 6, a: (r() - .5) * .6 }));
     const pebbles = Array.from({ length: 40 }, () => ({ x: 40 + r() * 740, y: GY + 20 + r() * 150, r: .8 + r() * 1.8 }));
 
-    // a filled, tapered limb along a curve
-    function taper(b) {
-      const steps = 10, L = [], R = [];
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps, mt = 1 - t;
-        const px = mt * mt * b.x0 + 2 * mt * t * b.cx + t * t * b.x1, py = mt * mt * b.y0 + 2 * mt * t * b.cy + t * t * b.y1;
-        const dx = 2 * mt * (b.cx - b.x0) + 2 * t * (b.x1 - b.cx), dy = 2 * mt * (b.cy - b.y0) + 2 * t * (b.y1 - b.cy), n = Math.hypot(dx, dy) || 1;
-        const w = (b.w0 + (b.w1 - b.w0) * t) / 2;
-        L.push([px - dy / n * w, py + dx / n * w]); R.push([px + dy / n * w, py - dx / n * w]);
-      }
-      x.beginPath(); x.moveTo(...L[0]); L.forEach((p) => x.lineTo(...p)); R.reverse().forEach((p) => x.lineTo(...p)); x.closePath();
+    // Painted with the hero banyan's own bark and leaf painters (banyan.js).
+    const B = window.Banyan && window.Banyan.paint;
+    const rng = (sd) => { let q = sd; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
+    const col = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+    const quad = (b, n = 10) => Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n, mt = 1 - t;
+      return { x: mt * mt * b.x0 + 2 * mt * t * b.cx + t * t * b.x1, y: mt * mt * b.y0 + 2 * mt * t * b.cy + t * t * b.y1, w: b.w0 + (b.w1 - b.w0) * Math.pow(t, .8) };
+    });
+    const cubic = (p0, p1, p2, p3, w0, w1, n = 16, flare = 0) => Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n, u = 1 - t;
+      return { x: u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], y: u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1], w: (w0 + (w1 - w0) * Math.pow(t, .8)) * (1 + flare * Math.pow(u, 5)) };
+    });
+    // the braided trunk: five stems from the ground to the fork
+    const stems = [-2, -1, 0, 1, 2].map((f) => cubic([GX + f * 13, GY + 4], [GX + f * 9, GY - 80], [GX + f * 4, FORK + 90], [GX + f * 6, FORK + 4], 22 - Math.abs(f) * 3, 12, 16, .9));
+    // every leaf circle, back to front, each knowing its clump
+    let topY = 1e9, botY = -1e9;
+    clumps.forEach((cl) => cl.circles.forEach((q) => { topY = Math.min(topY, q.y); botY = Math.max(botY, q.y); }));
+    const leafs = [];
+    clumps.forEach((cl) => cl.circles.forEach((q, i) => {
+      const up = 1 - (q.y - topY) / (botY - topY), left = (GX - q.x) / 420;
+      leafs.push({ cl, i, q, light: Math.max(0, Math.min(1, up * .75 + left * .3 + (cl.inner ? -.25 : .1))), sp: (leafs.length * 7) % 8 });
+    }));
+    leafs.sort((a, b) => a.light - b.light);
+
+    let stat = null, sprites = [], OX = 0, OY = 0, S = 1, D = 1;
+    function prepare() {
+      if (!B || !Wd) return;
+      D = Math.min(devicePixelRatio || 1, 2); S = Math.min(Wd / 820, Hd / 810); OX = (Wd - 820 * S) / 2; OY = (Hd - 810 * S) / 2 + 66 * S; // room above for the crown
+      stat = document.createElement('canvas'); stat.width = c.width; stat.height = c.height;
+      const g = stat.getContext('2d'); g.setTransform(D * S, 0, 0, D * S, D * OX, D * OY);
+      const R = rng(97);
+      stems.forEach((pts) => B.tube(g, pts, R, 1, GY + 2));
+      branches.slice().sort((a, b) => a.d - b.d).forEach((b) => B.tube(g, quad(b), R, 1));
+      // the clusters are painted once per light level, at the screen's real resolution
+      sprites = Array.from({ length: 8 }, (_, k) => B.sprites(311 + k * 977, Math.max(8, Math.round(22 * S * D)), S * D));
     }
     function resize() {
       const rect = c.getBoundingClientRect(); Wd = rect.width; Hd = rect.height;
-      const D = Math.min(devicePixelRatio || 1, 2); c.width = Wd * D; c.height = Hd * D; x.setTransform(D, 0, 0, D, 0, 0); draw();
+      const d = Math.min(devicePixelRatio || 1, 2); c.width = Wd * d; c.height = Hd * d; x.setTransform(d, 0, 0, d, 0, 0);
+      prepare(); draw();
     }
     const ground = () => { x.beginPath(); x.moveTo(20, GY); for (let px = 20; px <= 800; px += 20) x.lineTo(px, GY + Math.sin(px * .05) * 1.5); };
+    const SOIL = [[122, 88, 58], [84, 58, 36], [58, 40, 26]];
     function draw() {
-      if (!Wd) return;
-      const S = Math.min(Wd / 820, Hd / 740);
-      x.save(); x.clearRect(0, 0, Wd, Hd); x.translate((Wd - 820 * S) / 2, (Hd - 740 * S) / 2); x.scale(S, S);
+      if (!Wd || !B) return;
+      if (!stat) prepare();
+      x.save(); x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, Wd, Hd); x.translate(OX, OY); x.scale(S, S);
       x.lineCap = 'round'; x.lineJoin = 'round';
+      const R = rng(53);
 
-      // soil, cut away to show the roots
-      x.fillStyle = C.soil; ground(); x.lineTo(800, 720); x.quadraticCurveTo(410, 742, 20, 720); x.closePath(); x.fill();
-      x.fillStyle = C['soil-2']; pebbles.forEach((p) => { x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); });
-      x.strokeStyle = C.line; x.lineWidth = 1.4; ground(); x.stroke();
-      x.lineWidth = 1; grass.forEach((g) => { x.beginPath(); x.moveTo(g.x, GY); x.lineTo(g.x + Math.sin(g.a) * g.h, GY - g.h); x.stroke(); });
+      // soil, cut away to show the roots: darker with depth, with faint layers and stones
+      const sg = x.createLinearGradient(0, GY, 0, 735);
+      sg.addColorStop(0, col(SOIL[0])); sg.addColorStop(.35, col(SOIL[1])); sg.addColorStop(1, col(SOIL[2]));
+      x.fillStyle = sg; ground(); x.lineTo(800, 720); x.quadraticCurveTo(410, 742, 20, 720); x.closePath(); x.fill();
+      x.save(); ground(); x.lineTo(800, 720); x.quadraticCurveTo(410, 742, 20, 720); x.closePath(); x.clip();
+      for (let k = 0; k < 7; k++) { const y = GY + 22 + k * 24; x.strokeStyle = `rgba(30,18,8,${.12 + R() * .1})`; x.lineWidth = 1 + R() * 2.5; x.beginPath(); x.moveTo(20, y); for (let px = 20; px <= 800; px += 40) x.lineTo(px, y + Math.sin(px * .013 + k * 2) * 5 + (R() - .5) * 3); x.stroke(); }
+      pebbles.forEach((p) => { const pg = x.createRadialGradient(p.x - p.r * .4, p.y - p.r * .4, 0, p.x, p.y, p.r * 1.3); pg.addColorStop(0, 'rgba(214,190,150,.9)'); pg.addColorStop(1, 'rgba(70,50,30,.9)'); x.fillStyle = pg; x.beginPath(); x.ellipse(p.x, p.y, p.r * 1.3, p.r, 0, 0, 7); x.fill(); });
+      // the grass mat along the top of the soil
+      const tg = x.createLinearGradient(0, GY - 4, 0, GY + 12); tg.addColorStop(0, 'rgba(70,96,34,1)'); tg.addColorStop(1, 'rgba(70,96,34,0)');
+      x.fillStyle = tg; x.fillRect(20, GY - 4, 780, 16);
+      x.restore();
+      // shade of the crown on the ground
+      const shade = x.createRadialGradient(GX, GY, 10, GX, GY, 300); shade.addColorStop(0, 'rgba(20,14,6,.35)'); shade.addColorStop(1, 'rgba(20,14,6,0)');
+      x.fillStyle = shade; x.beginPath(); x.ellipse(GX, GY, 300 * (.5 + cur.lead * .5), 16, 0, 0, 7); x.fill();
 
       // roots = governance: more of them, and deeper, as governance grows
       const reach = .3 + cur.gov * .7;
-      x.strokeStyle = C.bark;
       roots.forEach((rt) => {
         if (rt.gate > .25 + cur.gov * .8) return;
         const n = Math.max(2, Math.round(rt.pts.length * reach));
-        for (let i = 1; i < n; i++) { x.lineWidth = Math.max(1, rt.w * (1 - i / rt.pts.length) * (.6 + cur.gov * .6)) + 2; x.beginPath(); x.moveTo(...rt.pts[i - 1]); x.lineTo(...rt.pts[i]); x.stroke(); }
-        x.lineWidth = 1.2;
-        rt.side.forEach((sd) => { if (sd.at >= n) return; const [px, py] = rt.pts[sd.at]; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(sd.a) * sd.l * .5, py + 6, px + Math.cos(sd.a) * sd.l, py + Math.abs(Math.sin(sd.a)) * sd.l * .5 + 4); x.stroke(); });
+        const pts = rt.pts.slice(0, n).map(([px, py], i) => ({ x: px, y: py, w: Math.max(1.4, rt.w * (1 - i / rt.pts.length) * (.6 + cur.gov * .6)) + 2.5 }));
+        B.tube(x, pts, R, 1);
+        rt.side.forEach((sd) => {
+          if (sd.at >= n) return; const [px, py] = rt.pts[sd.at];
+          x.strokeStyle = col(B.bark.mid); x.lineWidth = 1.6; x.beginPath(); x.moveTo(px, py);
+          x.quadraticCurveTo(px + Math.cos(sd.a) * sd.l * .5, py + 6, px + Math.cos(sd.a) * sd.l, py + Math.abs(Math.sin(sd.a)) * sd.l * .5 + 4); x.stroke();
+        });
       });
 
-      // trunk with a root flare, bark lines and a knot
-      x.fillStyle = C.bark; x.strokeStyle = C.line; x.lineWidth = 2;
-      x.beginPath();
-      x.moveTo(GX - 62, GY + 2); x.bezierCurveTo(GX - 30, GY - 8, GX - 26, GY - 40, GX - 24, GY - 90);
-      x.bezierCurveTo(GX - 22, GY - 150, GX - 16, FORK + 40, GX - 15, FORK);
-      x.lineTo(GX + 15, FORK); x.bezierCurveTo(GX + 18, FORK + 50, GX + 26, GY - 150, GX + 25, GY - 90);
-      x.bezierCurveTo(GX + 26, GY - 40, GX + 34, GY - 8, GX + 66, GY + 2);
-      x.quadraticCurveTo(GX, GY + 12, GX - 62, GY + 2); x.closePath(); x.fill(); x.stroke();
-      x.strokeStyle = C['bark-2']; x.lineWidth = 1.3;
-      for (let i = 0; i < 6; i++) { const ox = -14 + i * 5.6; x.beginPath(); x.moveTo(GX + ox * 1.4, GY - 6); x.bezierCurveTo(GX + ox + 3, GY - 90, GX + ox - 3, GY - 160, GX + ox * .8, FORK + 12 + i * 6); x.stroke(); }
-      x.strokeStyle = C.line; x.lineWidth = 1.2; x.beginPath(); x.ellipse(GX + 6, GY - 120, 4, 7, 0, 0, 7); x.stroke();
+      // trunk and limbs, painted once
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(stat, 0, 0); x.restore();
 
       // successor = an aerial root that thickens into a second trunk
-      const sw = 1.5 + cur.succ * 20, sx = prop.x;
+      const sw = 2 + cur.succ * 22, sx = prop.x;
       if (cur.succ > .03) {
-        x.fillStyle = C.bark; x.strokeStyle = C.line; x.lineWidth = 1.6;
-        x.beginPath(); x.moveTo(sx - sw * .35, prop.y); x.bezierCurveTo(sx - sw * .45, prop.y + 90, sx - sw * .55, GY - 40, sx - sw * .5 - cur.succ * 14, GY + 2);
-        x.lineTo(sx + sw * .5 + cur.succ * 14, GY + 2); x.bezierCurveTo(sx + sw * .55, GY - 40, sx + sw * .45, prop.y + 90, sx + sw * .35, prop.y); x.closePath(); x.fill(); if (sw > 4) x.stroke();
-        if (cur.succ > .4) { x.strokeStyle = C.bark; for (let k = -1; k <= 1; k += 2) { x.lineWidth = 2 + cur.succ * 3; x.beginPath(); x.moveTo(sx, GY + 2); x.quadraticCurveTo(sx + k * 20, GY + 14, sx + k * (30 + cur.succ * 40), GY + 30 + cur.succ * 20); x.stroke(); } }
+        if (cur.succ > .4) for (let k = -1; k <= 1; k += 2) B.tube(x, cubic([sx, GY - 2], [sx + k * 14, GY + 8], [sx + k * 28, GY + 20], [sx + k * (30 + cur.succ * 40), GY + 30 + cur.succ * 20], 3 + cur.succ * 5, 1.5, 8), R, 1);
+        B.tube(x, cubic([sx, prop.y], [sx - 2, prop.y + 90], [sx + 2, GY - 60], [sx, GY + 4], sw * .55, sw, 18, .5 + cur.succ * .6), R, 1, GY + 2);
       }
       // thin hanging roots: room for the next generation
-      x.strokeStyle = C.bark; x.lineWidth = 1; x.globalAlpha = .7;
+      x.strokeStyle = col(B.bark.mid, .8); x.lineWidth = 1.2;
       hanging.forEach((h) => { x.beginPath(); x.moveTo(h.x, h.y); for (let k = 0; k <= h.l; k += 6) x.lineTo(h.x + Math.sin(k * .06 + h.wob) * 1.5, h.y + k); x.stroke(); });
-      x.globalAlpha = 1;
-
-      // limbs, with collars where they fork
-      x.fillStyle = C.bark; x.strokeStyle = C.line; x.lineWidth = 1.5;
-      branches.forEach((b) => { taper(b); x.fill(); x.stroke(); });
-      branches.forEach((b) => { if (b.d > 0 && b.w0 > 5) { x.beginPath(); x.arc(b.x0, b.y0, b.w0 * .52, 0, 7); x.fill(); } });
 
       // canopy = the current leader: fuller as the leader plans the step back
-      const vis = clumps.filter((cl) => cl.gate < .3 + cur.lead * .75);
-      const k = (cl) => cl.circles.slice(0, Math.round(5 + cur.lead * 7));
-      const pass = (fill, fn) => { x.fillStyle = fill; vis.forEach((cl) => k(cl).forEach((q, i) => { const p = fn(q, i); if (!p) return; x.beginPath(); x.arc(p[0], p[1], p[2], 0, 7); x.fill(); })); };
-      pass(C.line, (q) => [q.x, q.y, q.r + 1.8]);
-      pass(C['leaf-1'], (q) => [q.x, q.y, q.r]);
-      pass(C['leaf-2'], (q) => [q.x - q.r * .22, q.y - q.r * .28, q.r * .72]);
-      pass(C['leaf-3'], (q, i) => (i % 2 ? null : [q.x - q.r * .38, q.y - q.r * .45, q.r * .3]));
-      x.strokeStyle = C.line; x.lineWidth = .9; x.globalAlpha = .35;
-      vis.forEach((cl) => k(cl).forEach((q, i) => { if (i % 3) return; x.beginPath(); x.arc(q.x + q.r * .1, q.y + q.r * .1, q.r * .55, .3, 1.6); x.stroke(); }));
-      x.globalAlpha = 1;
-
-      // continuity = figs in the canopy and seedlings on the ground
-      x.lineWidth = 1.2; x.strokeStyle = C.line; x.fillStyle = C.fig;
-      figs.forEach((f) => { if (f.gate > cur.cont) return; x.beginPath(); x.arc(f.x, f.y, 4.5, 0, 7); x.fill(); x.stroke(); });
-      seedlings.forEach((sd) => {
-        if (sd.gate > cur.cont * 1.05) return;
-        const h = 16 * sd.s; x.strokeStyle = C['leaf-1']; x.lineWidth = 1.6;
-        x.beginPath(); x.moveTo(sd.x, GY); x.quadraticCurveTo(sd.x - 2, GY - h * .6, sd.x, GY - h); x.stroke();
-        x.fillStyle = C['leaf-2']; x.strokeStyle = C.line; x.lineWidth = .9;
-        [[-1, -.2], [1, .2]].forEach(([dir, rot]) => { x.beginPath(); x.ellipse(sd.x + dir * 5 * sd.s, GY - h + 1, 5 * sd.s, 2.4 * sd.s, rot + dir * .5, 0, 7); x.fill(); x.stroke(); });
+      const gate = .3 + cur.lead * .75, per = Math.round(5 + cur.lead * 7), L = B.levels - 1;
+      leafs.forEach((lf) => {
+        if (lf.cl.gate >= gate || lf.i >= per) return;
+        const sp = sprites[lf.sp], img = sp.levels[Math.round(lf.light * L)], size = lf.q.r * 4.4;
+        x.drawImage(img, lf.q.x - size / 2, lf.q.y - size / 2, size, size);
       });
 
-      x.fillStyle = C.muted; x.font = 'italic 300 15px Literata, serif'; x.textAlign = 'center';
+      // continuity = figs in the canopy and seedlings on the ground
+      figs.forEach((f) => {
+        if (f.gate > cur.cont) return;
+        const fg = x.createRadialGradient(f.x - 1.6, f.y - 1.6, .5, f.x, f.y, 5); fg.addColorStop(0, '#f0a070'); fg.addColorStop(.6, '#b8482a'); fg.addColorStop(1, '#6a2414');
+        x.fillStyle = fg; x.beginPath(); x.arc(f.x, f.y, 4.6, 0, 7); x.fill();
+      });
+      seedlings.forEach((sd) => {
+        if (sd.gate > cur.cont * 1.05) return;
+        const h = 16 * sd.s; x.strokeStyle = 'rgb(92,120,44)'; x.lineWidth = 1.8;
+        x.beginPath(); x.moveTo(sd.x, GY); x.quadraticCurveTo(sd.x - 2, GY - h * .6, sd.x, GY - h); x.stroke();
+        [[-1, -.2], [1, .2]].forEach(([dir, rot]) => {
+          const lg = x.createLinearGradient(sd.x, GY - h - 3, sd.x + dir * 10, GY - h + 3); lg.addColorStop(0, 'rgb(150,186,64)'); lg.addColorStop(1, 'rgb(62,96,30)');
+          x.fillStyle = lg; x.beginPath(); x.ellipse(sd.x + dir * 5 * sd.s, GY - h + 1, 5.4 * sd.s, 2.5 * sd.s, rot + dir * .5, 0, 7); x.fill();
+        });
+      });
+
+      x.fillStyle = C.muted; x.font = 'italic 400 15px ' + getComputedStyle(document.body).fontFamily; x.textAlign = 'center';
       x.fillText('governance: the roots', GX, 712);
-      if (cur.succ > .03) x.fillText('successor', sx, GY + 24);
+      if (cur.succ > .03) { x.fillStyle = 'rgba(245,232,210,.92)'; x.fillText('successor', sx, GY + 24); }
       x.restore();
     }
     redrawers.push(() => { readColours(); draw(); });
@@ -451,7 +485,7 @@
       fig.dataset.role = b.dataset.role;
       $$('.role-copy').forEach((c) => {
         const on = c.dataset.for === b.dataset.role; c.hidden = !on;
-        if (on && !reduced && hasGsap) { gsap.fromTo(c, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .6, ease: 'power2.out' }); growTitle($('.grow-title', c), { w: 200, wd: 75 }, { w: 340, wd: 84 }, { immediate: true, duration: 1.2 }); }
+        if (on && !reduced && hasGsap) { gsap.fromTo(c, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .6, ease: 'power2.out' });  }
       });
     }));
     const box = $('.rings'); if (!box) return;

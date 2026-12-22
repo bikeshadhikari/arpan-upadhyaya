@@ -1,7 +1,6 @@
 // Page shell: header with menu and theme switch, the page, and the Himalaya footer.
 import { safeUrl } from '../lib/esc.js';
 import { localHref } from '../lib/view.js';
-import { HIMALAYA } from '../lib/art/himalaya.js';
 import Boot from './Boot.js';
 
 export default function Shell({ content, page, children }) {
@@ -39,7 +38,7 @@ export default function Shell({ content, page, children }) {
       </main>
 
       <footer className={`site-foot${page !== 'home' ? ' inner-foot' : ''}${contactOn && page === 'home' ? ' on-summit' : ''}`}>
-        <div className="himalaya-wrap" aria-hidden="true" dangerouslySetInnerHTML={{ __html: HIMALAYA }} />
+        <div className="himalaya-wrap" aria-hidden="true"><canvas className="himalaya" /></div>
         <div className="foot">
           <span>{s.fullName}. {s.location}</span>
           <span className="deva-line"><span lang="ne">{s.footerDevanagari}</span> {s.footerLine}</span>

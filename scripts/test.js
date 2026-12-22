@@ -9,7 +9,7 @@ const PORT = 3999, KV_PORT = 8099;
 const base = `http://localhost:${PORT}`;
 const kv = await startFakeKv(KV_PORT);
 const server = spawn('npx', ['next', 'start', '-p', String(PORT)], {
-  env: { ...process.env, ADMIN_PASSWORD: 'test-pass', KV_REST_API_URL: `http://localhost:${KV_PORT}`, KV_REST_API_TOKEN: 'dev', VERCEL_ENV: '' },
+  env: { ...process.env, ADMIN_PASSWORD: 'test-pass', KV_REST_API_URL: `http://localhost:${KV_PORT}`, KV_REST_API_TOKEN: 'dev', VERCEL_ENV: '', MAINTENANCE_CACHE_MS: '0' },
   stdio: ['ignore', 'pipe', 'inherit'],
   detached: true // its own process group, so the whole server stops at the end
 });

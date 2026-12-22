@@ -1,20 +1,19 @@
 import Shell from '../../components/Shell.js';
 import { WritingList } from '../../components/Inner.js';
 import { loadContent, loadWritings } from '../../lib/view.js';
-import { origin } from '../../lib/origin.js';
 
 export async function generateMetadata() {
   const c = await loadContent(), t = c.sections.writing.title;
   return {
     title: `${t} | ${c.settings.fullName}`,
     description: c.sections.writing.intro || c.settings.seoDescription,
-    alternates: { canonical: (await origin()) + '/writing' }
+    alternates: { canonical: '/writing' }
   };
 }
 
-export default async function WritingPage({ searchParams }) {
-  const c = (await searchParams)?.c;
-  const filter = c === 'research' || c === 'writing' ? c : 'all';
+// The ?c= filter is applied in the browser (site.js), so this page can be served from the CDN.
+export default async function WritingPage() {
+  const filter = 'all';
   const [content, items] = await Promise.all([loadContent(), loadWritings()]);
   return (
     <Shell content={content} page="writing">
