@@ -339,7 +339,7 @@
     let stat = null, sprites = [], OX = 0, OY = 0, S = 1, D = 1;
     function prepare() {
       if (!B || !Wd) return;
-      D = Math.min(devicePixelRatio || 1, 2); S = Math.min(Wd / 820, Hd / 810); OX = (Wd - 820 * S) / 2; OY = (Hd - 810 * S) / 2 + 66 * S; // room above for the crown
+      D = Math.min(devicePixelRatio || 1, 1.5); S = Math.min(Wd / 820, Hd / 810); OX = (Wd - 820 * S) / 2; OY = (Hd - 810 * S) / 2 + 66 * S; // room above for the crown
       stat = document.createElement('canvas'); stat.width = c.width; stat.height = c.height;
       const g = stat.getContext('2d'); g.setTransform(D * S, 0, 0, D * S, D * OX, D * OY);
       const R = rng(97);
@@ -350,7 +350,7 @@
     }
     function resize() {
       const rect = c.getBoundingClientRect(); Wd = rect.width; Hd = rect.height;
-      const d = Math.min(devicePixelRatio || 1, 2); c.width = Wd * d; c.height = Hd * d; x.setTransform(d, 0, 0, d, 0, 0);
+      const d = Math.min(devicePixelRatio || 1, 1.5); c.width = Wd * d; c.height = Hd * d; x.setTransform(d, 0, 0, d, 0, 0);
       prepare(); draw();
     }
     const ground = () => { x.beginPath(); x.moveTo(20, GY); for (let px = 20; px <= 800; px += 20) x.lineTo(px, GY + Math.sin(px * .05) * 1.5); };
@@ -434,6 +434,8 @@
       x.restore();
     }
     redrawers.push(() => { readColours(); draw(); });
+    addEventListener('pagehide', () => { [stat, c].forEach((k) => { if (k) k.width = k.height = 0; }); stat = null; sprites = []; });
+    addEventListener('pageshow', (e) => { if (e.persisted) resize(); });
 
     // Phases: a common five-step maturity scale, described per dimension.
     const PH = ['Not started', 'Emerging', 'Developing', 'Established', 'Mature'];

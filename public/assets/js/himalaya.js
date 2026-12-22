@@ -78,7 +78,7 @@
     const wrap = canvas.parentElement;
     const cssW = wrap.clientWidth, cssH = wrap.clientHeight;
     if (!cssW || !cssH) return;
-    const D = Math.min(2, window.devicePixelRatio || 1);
+    const D = Math.min(1.5, window.devicePixelRatio || 1);
     const C = cssColours();
 
     // terrain at reduced resolution, then scaled up smoothly
@@ -220,6 +220,8 @@
       clearTimeout(rt); rt = setTimeout(paint, 150);
     }).observe(canvas.parentElement);
     new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
+    addEventListener('pagehide', () => { if (job) job.cancelled = true; canvas.width = canvas.height = 0; });
+    addEventListener('pageshow', (e) => { if (e.persisted) paint(); });
     return { redraw: paint };
   }
 
