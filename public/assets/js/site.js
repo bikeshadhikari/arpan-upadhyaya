@@ -1,9 +1,10 @@
 /* Roots to Summit: behaviour. GSAP + ScrollTrigger + Lenis (self-hosted, see /assets/vendor). */
-(() => {
+(async () => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.classList.add('js'); // the page's script is running: motion-only states may hide things
   // Compact layout: phones, portrait tablets and phones in "desktop site" mode. Matches site.css.
   const COMPACT = '(max-width: 900px), (max-aspect-ratio: 4/5) and (max-width: 1400px)';
   const WIDE = '(min-width: 901px) and (min-aspect-ratio: 4/5), (min-width: 1401px)';
@@ -13,6 +14,8 @@
   if (hasGsap) gsap.registerPlugin(ScrollTrigger);
   const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
   const redrawers = [];
+  // The page is set up in short pieces, so the browser can draw and scroll in between.
+  const breathe = () => new Promise((r) => setTimeout(r, 0));
 
   /* ---------------- theme ---------------- */
   const themeBtn = $('#themeBtn');
@@ -124,12 +127,14 @@
         deva.hidden = mobile && top - 6 < copyBottom + 14;
       }
     });
+    // The web fonts can move the heading; lay the tree out again only if they did (relayout repaints only when the size changed).
     document.fonts?.ready.then(() => tree.relayout());
     redrawers.push(() => tree.redraw());
     setTimeout(() => deva?.classList.add('in'), reduced ? 0 : 2400);
-    if (matchMedia('(hover: none)').matches && $('#heroHint')) $('#heroHint').textContent = 'Touch the tree: you are the light.';
+    if (matchMedia('(hover: none)').matches && $('#heroHint')) $('#heroHint').textContent = 'Touch the tree: the light follows you.';
   })();
 
+  await breathe();
   /* ---------------- 2. the question: words settle into the circles; circles explain themselves ---------------- */
   $('#question') && (function question() {
     const words = $$('#qText .w'), labels = $$('.vword text'), venn = $('.venn'), note = $('#vennNote');
@@ -178,6 +183,7 @@
     gsap.from('#venn .c', { scale: .6, opacity: 0, transformOrigin: '50% 50%', duration: 1.4, stagger: .15, ease: 'power3.out', scrollTrigger: { trigger: '#venn', start: 'top 85%', once: true } });
   })();
 
+  await breathe();
   /* ---------------- 3. research network: glass pop-up just above the node ---------------- */
   $('#net') && (function research() {
     const wrap = $('#net'), svg = $('#netSvg'), btns = $('#netButtons'), pop = $('#netPop');
@@ -232,6 +238,7 @@
     }
   })();
 
+  await breathe();
   /* ---------------- 4. doctoral study ---------------- */
   $('#track') && (function study() {
     const track = $('#track'), cards = $$('.ch', track), bar = $('#progBar'), label = $('#progLabel');
@@ -247,7 +254,7 @@
     mm.add(WIDE, () => {
       const dist = () => track.scrollWidth - track.parentElement.clientWidth + 20;
       const tw = gsap.to(track, { x: () => -dist(), ease: 'none',
-        scrollTrigger: { trigger: '#studyPin', start: () => ($('#studyPin').offsetHeight > innerHeight ? 'bottom bottom' : 'top top'), end: () => '+=' + dist() * 1.1, pin: true, scrub: 0.6, invalidateOnRefresh: true,
+        scrollTrigger: { trigger: '#studyPin', start: () => ($('#studyPin').offsetHeight > innerHeight - 90 ? 'bottom bottom' : 'center center+=40'), end: () => '+=' + dist() * 1.1, pin: true, scrub: 0.6, invalidateOnRefresh: true,
           onUpdate: (s) => setActive(Math.min(cards.length - 1, Math.floor(s.progress * cards.length * .999))) } });
       return () => { tw.scrollTrigger?.kill(); tw.kill(); gsap.set(track, { x: 0 }); };
     });
@@ -259,6 +266,45 @@
     });
   })();
 
+  /* ---------------- 4b. the Kathmandu Valley map ---------------- */
+  $('#valley') && (function valley() {
+    const root = $('#valley'), map = $('#valleyMap'), art = $('#valleyArt');
+    const pins = $$('.v-pin', map), items = $$('.v-list button', root), cards = $$('.v-card', root), leads = $$('.v-leads g', map), filters = $$('.v-filters button', root);
+    // the drawing is a separate file, fetched once the map is near
+    new IntersectionObserver(([e], o) => {
+      if (!e.isIntersecting) return; o.disconnect();
+      fetch(art.dataset.src).then((r) => (r.ok ? r.text() : '')).then((t) => { if (t.startsWith('<svg')) art.innerHTML = t; }).catch(() => {});
+      // on phones the map scrolls sideways: start on the old city
+      const sc = map.parentElement; if (sc.scrollWidth > sc.clientWidth) sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * 0.18;
+    }, { rootMargin: '900px 0px' }).observe(root);
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { root.classList.add('in'); o.disconnect(); } }, { threshold: 0.2 }).observe(map);
+    if (reduced) root.classList.add('in');
+
+    let cur = pins[0] && pins[0].dataset.id;
+    const select = (id) => {
+      if (!id) return; cur = id;
+      [...pins, ...items].forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === id ? 'true' : 'false'));
+      cards.forEach((c) => { c.hidden = c.dataset.id !== id; });
+    };
+    [...pins, ...items].forEach((b) => {
+      b.addEventListener('click', () => select(b.dataset.id));
+      b.addEventListener('focus', () => select(b.dataset.id));
+    });
+    // on a mouse, pointing at a pin is enough
+    pins.forEach((b) => b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') select(b.dataset.id); }));
+    filters.forEach((f) => f.addEventListener('click', () => {
+      const k = f.dataset.f; map.dataset.f = k;
+      filters.forEach((x) => x.setAttribute('aria-pressed', x === f ? 'true' : 'false'));
+      const on = (el) => k === 'all' || el.dataset.kind === k || el.classList.contains('k-' + k);
+      pins.forEach((p) => p.classList.toggle('on-f', on(p)));
+      leads.forEach((g) => g.classList.toggle('on-f', on(g)));
+      items.forEach((b) => b.classList.toggle('off', !on(b)));
+      const sel = pins.find((p) => p.dataset.id === cur);
+      if (sel && !on(sel)) { const first = pins.find(on); if (first) select(first.dataset.id); }
+    }));
+  })();
+
+  await breathe();
   /* ---------------- 5. readiness lens: a hand-drawn banyan ---------------- */
   $('#lens') && (function lens() {
     const form = $('#lens'), c = $('#lensTree'), x = c.getContext('2d');
@@ -348,7 +394,10 @@
       // the clusters are painted once per light level, at the screen's real resolution
       sprites = Array.from({ length: 8 }, (_, k) => B.sprites(311 + k * 977, Math.max(8, Math.round(22 * S * D)), S * D));
     }
+    // Nothing is painted until the tree is close to the screen: the page loads without this work.
+    let near = false;
     function resize() {
+      if (!near) return;
       const rect = c.getBoundingClientRect(); Wd = rect.width; Hd = rect.height;
       const d = Math.min(devicePixelRatio || 1, 1.5); c.width = Wd * d; c.height = Hd * d; x.setTransform(d, 0, 0, d, 0, 0);
       prepare(); draw();
@@ -356,7 +405,7 @@
     const ground = () => { x.beginPath(); x.moveTo(20, GY); for (let px = 20; px <= 800; px += 20) x.lineTo(px, GY + Math.sin(px * .05) * 1.5); };
     const SOIL = [[122, 88, 58], [84, 58, 36], [58, 40, 26]];
     function draw() {
-      if (!Wd || !B) return;
+      if (!near || !Wd || !B) return;
       if (!stat) prepare();
       x.save(); x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, Wd, Hd); x.translate(OX, OY); x.scale(S, S);
       x.lineCap = 'round'; x.lineJoin = 'round';
@@ -476,9 +525,11 @@
     }
     form.addEventListener('input', update);
     new ResizeObserver(resize).observe(c);
+    new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); near = true; resize(); }, { rootMargin: '700px 0px' }).observe(c);
     update();
   })();
 
+  await breathe();
   /* ---------------- 6. researcher / principal, and the career rings ---------------- */
   $('#portrait') && (function practice() {
     const tabs = $$('.toggle button'), fig = $('#portrait');
@@ -550,13 +601,15 @@
     history.replaceState(null, '', a.getAttribute('href'));
   }));
 
+  await breathe();
   /* gentle entrances */
   if (!reduced && hasGsap) {
-    $$('.lede, .roles, .streams li, .feat, .contact, .sliders .sl, .w-list li, .prose, .km').forEach((el) => {
+    $$('.lede, .roles, .streams li, .feat, .contact, .sliders .sl, .w-list li, .prose, .valley-head').forEach((el) => {
       if (el.closest('.hero')) return;
       gsap.from(el, { opacity: 0, y: 24, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
     });
     if ($('.hero')) gsap.from('.hero .lede, .hero .actions, .hero-foot', { opacity: 0, y: 16, duration: 1.2, stagger: .15, delay: 1.2, ease: 'power3.out' });
   }
+  if (hasGsap) ScrollTrigger.refresh();
   if (location.hash.length > 1) setTimeout(() => goTo(location.hash), 300);
 })();

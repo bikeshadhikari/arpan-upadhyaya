@@ -292,14 +292,16 @@
     const ctx = canvas.getContext('2d');
     const reduced = !!opts.reduced;
     const tree = design(opts.seed || 11);
-    const buf = document.createElement('canvas'), bx = buf.getContext('2d');
+    const buf = { width: 0, height: 0 }; // the tree's rectangle on the canvas
     const shadow = document.createElement('canvas'), sx = shadow.getContext('2d');
-    // warm light on the backdrop: a soft disc that follows the cursor
-    const sun = document.createElement('div'); sun.className = 'hero-sun'; sun.setAttribute('aria-hidden', 'true');
-    canvas.before(sun);
+    // a small warm glow on the wall where the cursor is
+    const glow = document.createElement('div'); glow.className = 'hero-sun'; glow.setAttribute('aria-hidden', 'true');
+    canvas.before(glow);
     let W = 0, H = 0, D = 1, S = 0, X0 = 0, G0 = 0, BX = 0, BY = 0, mobile = false;
     let wood = null, woods = {}, ground = null, sprites = [], running = true, t0 = performance.now(), XB = 0, lastT = 0, lastShift = 0;
-    const m = { x: 0.8, y: 0.15, tx: 0.8, ty: 0.15, vx: 0, gust: 0, last: 0, px: -9, py: -9 };
+    // m: the cursor, and the small spotlight it carries (a: 0 off, 1 on). sun: the daylight, drifting on its own.
+    const m = { x: 0.8, y: 0.15, tx: 0.8, ty: 0.15, vx: 0, gust: 0, last: 0, px: -9999, py: -9999, a: 0, on: 0, off: 0 };
+    const sun = { x: 0.72, y: 0.12 };
     const isDark = () => document.documentElement.dataset.theme === 'dark';
 
     // Generations 2 and 3 can be taken away (and brought back) from a button beside their trunk.
@@ -353,7 +355,10 @@
       return { top: G0 - 0.56 * S, copyBottom, need };
     }
 
-    function prerender() {
+    // The tree's paint is made in slices of a few milliseconds between frames, so the page never
+    // freezes while it loads: the ground and the first trunk first, then the leaves, then the other two.
+    let job = null, ready = false, built = '';
+    function* prerender() {
       const k = D * S / 900; // stroke scale relative to a 900px-wide tree
       const pw = Math.ceil(1.14 * S * D), ph = Math.ceil(0.64 * S * D);
       const ox = 0.57 * S * D, oy = 0.6 * S * D; // origin inside the layer
@@ -396,17 +401,20 @@
         g.fillStyle = '#8d8576'; g.beginPath(); g.ellipse(X, Y, r, r * 0.65, 0, 0, TAU); g.fill();
         g.fillStyle = 'rgba(255,250,235,.35)'; g.beginPath(); g.ellipse(X - r * 0.3, Y - r * 0.25, r * 0.45, r * 0.25, 0, 0, TAU); g.fill();
       });
+      yield;
 
       // wood: roots, trunks, limbs and twigs, one layer per generation so each can leave on its own
       const gl = oy - 0.012 * S * D;
-      woods = {};
-      [-1, 1, 0].forEach((side) => {
-      const layer = document.createElement('canvas'); layer.width = pw; layer.height = ph; woods[side] = layer;
-      const w = layer.getContext('2d');
+      woods = {}; wood = { ox, oy, width: pw, height: ph }; woodAll = null;
+      sprites = new Array(tree.clusters.length); sprites.R0 = 0.06 * S * D;
+      // Each layer is painted out of sight and shown only when it is whole.
+      function* woodLayer(side) {
+      const layer = document.createElement('canvas'); layer.width = pw; layer.height = ph;
+      const w = layer.getContext('2d'), R = rng(tree.seed * 7 + 3 + (side + 2) * 101);
       const mine = (o) => (o.side || 0) === side;
-      [0, 1].forEach((z) => tree.tubes.filter((t) => t.z === z && mine(t)).forEach((t) => paintTube(w, toPx(t.pts), R, k, gl)));
-      tree.roots.filter(mine).forEach((r) => paintTube(w, toPx(r), R, k, gl, false)); // roots emerge from under the trunks
-      tree.tubes.filter((t) => t.z === 2 && mine(t)).forEach((t) => paintTube(w, toPx(t.pts), R, k, gl));
+      for (const z of [0, 1]) for (const t of tree.tubes) if (t.z === z && mine(t)) { paintTube(w, toPx(t.pts), R, k, gl); yield; }
+      for (const r of tree.roots) if (mine(r)) { paintTube(w, toPx(r), R, k, gl, false); yield; } // roots emerge from under the trunks
+      for (const t of tree.tubes) if (t.z === 2 && mine(t)) { paintTube(w, toPx(t.pts), R, k, gl); yield; }
       // grass and ferns in front of the roots
       tree.tufts.filter(mine).forEach((tf) => {
         const X = ox + tf.x * S * D, Y = gy - 0.004 * S * D;
@@ -425,17 +433,24 @@
           }
         }
       });
-      });
-      wood = { ox, oy, width: pw, height: ph }; woodAll = null;
+      woods[side] = layer;
+      }
+      yield* woodLayer(0);
+      ready = true; yield; // the scene can start: the first trunk grows while the rest is made
 
-      // leaf cluster sprites
-      const R0 = 0.06 * S * D, cache = new Map();
-      sprites = tree.clusters.map((c) => {
-        const id = c.sprite % 12;
-        if (!cache.has(id)) cache.set(id, clusterSprites(id * 9973 + tree.seed, R0, k));
-        return cache.get(id);
-      });
-      sprites.R0 = R0;
+      // leaf cluster sprites, twelve designs shared by all the clusters
+      for (let id = 0; id < 12; id++) {
+        const sp = clusterSprites(id * 9973 + tree.seed, sprites.R0, k);
+        tree.clusters.forEach((c, i) => { if (c.sprite % 12 === id) sprites[i] = sp; });
+        yield;
+      }
+      yield* woodLayer(-1);
+      yield* woodLayer(1);
+    }
+    // Work through the job until the time is up.
+    function pump(ms) {
+      const end = performance.now() + ms;
+      while (job && performance.now() < end) if (job.next().done) job = null;
     }
 
     function size() {
@@ -444,7 +459,11 @@
       canvas.width = W * D; canvas.height = H * D;
       shadow.width = Math.max(1, (W / 10) | 0); shadow.height = Math.max(1, (H / 10) | 0);
       const L = layout();
-      prerender();
+      // Moving the tree costs nothing; only a new size or resolution needs new paint.
+      const key = S.toFixed(2) + '@' + D;
+      if (key !== built || !wood) {
+        built = key; ready = false; job = prerender(); pump(12);
+      }
       XB = X0; X0 = XB + lastShift;
       buf.width = Math.ceil(1.24 * S * D); buf.height = Math.ceil(0.74 * S * D);
       BX = Math.round((X0 - 0.62 * S) * D); BY = Math.round((G0 - 0.66 * S) * D);
@@ -456,13 +475,25 @@
 
     let lastDraw = 0, woodAll = null, sleeping = false, force = false;
     const wake = () => { if (sleeping && running) { sleeping = false; requestAnimationFrame(frame); } };
+    // cost: how much longer than a normal frame the browser takes after the tree is drawn (most of
+    // the work happens after the script, when the drawing is turned into pixels)
+    let started = false, cost = 0, scrolled = 0, drew = false, prevNow = 0;
+    addEventListener('scroll', () => { scrolled = performance.now(); }, { passive: true });
     function frame(now) {
-      // After the intro, the slow sway needs no more than 30 frames a second, and 15 when idle.
-      // With nobody moving the pointer for a while, the tree rests on its last frame.
-      if (!reduced && now - t0 > 9000) {
-        const busy = now < gens[-1].until || now < gens[1].until || (gens[-1].a % 1) || (gens[1].a % 1);
-        if (!busy && !force && now - Math.max(m.last, t0 + 9000) > 15000) { sleeping = true; return; }
-        const gap = now - m.last > 5000 && !busy ? 66 : 33;
+      if (drew && prevNow) cost = cost * 0.75 + Math.max(0, now - prevNow - 17) * 0.25;
+      drew = false; prevNow = now;
+      if (job) pump(ready ? 7 : 14);
+      if (!ready) { if (running) requestAnimationFrame(frame); return; }
+      if (!started) { started = true; t0 = now; lastT = now; m.last = Math.max(m.last, now); }
+      if (job) force = true; // keep turning frames until all the paint is made
+      // The growth and the sway need no more than 30 frames a second (15 when idle); only a moving
+      // spotlight gets every frame. With nobody moving the pointer for a while, the tree rests.
+      if (!reduced) {
+        const busy = now < gens[-1].until || now < gens[1].until || (gens[-1].a % 1) || (gens[1].a % 1) || Math.abs(m.a - m.on) > 0.01;
+        if (now - t0 > 9000 && !busy && !force && now - Math.max(m.last, t0 + 9000) > 15000) { sleeping = true; return; }
+        let gap = m.a && now - m.last < 800 ? 0 : now - m.last > 5000 && !busy && now - t0 > 9000 ? 66 : 33;
+        // On a slow machine, the tree takes at most about half of the time, and steps back while the page scrolls.
+        gap = Math.max(gap, cost * 2.2, now - scrolled < 250 ? Math.max(100, cost * 6) : 0);
         if (now - lastDraw < gap - 4) { if (running) requestAnimationFrame(frame); return; }
       }
       lastDraw = now; const once = force; force = false;
@@ -483,15 +514,18 @@
       }
       // how far each leaf cluster has gone: leaves fall first, the wood fades after
       const gone = (c) => (c.side ? clamp((1 - gens[c.side].a) * 1.7 - c.rd * 0.7) : 0);
-      if (now - m.last > 4000 && !reduced) { m.tx = 0.66 + Math.sin(t * 0.23) * 0.2; m.ty = 0.18 + Math.cos(t * 0.19) * 0.08; }
+      // the daylight drifts slowly over the crown; the spotlight follows the cursor and fades when it goes
+      sun.x = 0.7 + Math.sin(t * 0.17) * 0.1; sun.y = 0.12 + Math.cos(t * 0.13) * 0.05;
+      if (m.off && now > m.off) { m.on = 0; m.off = 0; }
       const ox = m.x;
-      m.x += (m.tx - m.x) * 0.06; m.y += (m.ty - m.y) * 0.06;
+      m.x += (m.tx - m.x) * 0.16; m.y += (m.ty - m.y) * 0.16;
+      m.a += (m.on - m.a) * (reduced ? 1 : 0.12); if (Math.abs(m.on - m.a) < 0.01) m.a = m.on;
       m.vx = m.x - ox; m.gust = m.gust * 0.96 + m.vx * 9;
       const dark = isDark(), lx = m.x * W * D, ly = m.y * H * D;
       const w0 = reduced ? 0 : wind(t);
 
       ctx.clearRect(0, 0, W * D, H * D);
-      sun.style.transform = `translate(${m.x * W}px,${m.y * H}px)`;
+      glow.style.transform = `translate(${m.x * W}px,${m.y * H}px)`; glow.style.opacity = m.a.toFixed(3);
       let g;
 
       const grow = reduced ? 1 : easeOut((t - 0.15) / 1.9);
@@ -499,7 +533,7 @@
 
       // leaf shadows cast on the wall behind, falling away from the light
       const cx = X0 + CROWN.x * S, cy = G0 + CROWN.y * S;
-      const dx = (cx - m.x * W) * 0.22, dy = (cy - m.y * H) * 0.12 + S * 0.03;
+      const dx = (cx - sun.x * W) * 0.22, dy = (cy - sun.y * H) * 0.12 + S * 0.03;
       sx.clearRect(0, 0, shadow.width, shadow.height);
       sx.fillStyle = '#000';
       const q = shadow.width / W;
@@ -521,8 +555,9 @@
       }
       ctx.restore();
 
-      // the tree, painted into a buffer so the light can be laid over it alone
-      bx.clearRect(0, 0, buf.width, buf.height);
+      // The tree is painted straight onto the canvas, in its own rectangle; the light is laid over
+      // the tree's own pixels ('source-atop'), so the wall behind stays as it is.
+      const bx = ctx; ctx.save(); ctx.translate(BX, BY);
       const lbx = lx - BX, lby = ly - BY;
       const [GX, GY] = P(0, 0);
       bx.globalAlpha = reduced ? 1 : easeOut(t / 0.7);
@@ -532,17 +567,21 @@
       }
       bx.globalAlpha = 1;
       // contact shadow of the crown on the ground, pushed away from the light
-      const sh = (X0 - m.x * W) * 0.18 * D;
+      const sh = (X0 - sun.x * W) * 0.18 * D;
       g = bx.createRadialGradient(GX + sh, GY, 0, GX + sh, GY, 0.5 * S * D);
       g.addColorStop(0, `rgba(30,20,8,${0.22 * crownIn})`); g.addColorStop(1, 'rgba(30,20,8,0)');
       bx.save(); bx.translate(0, GY); bx.scale(1, 0.06); bx.translate(0, -GY);
       bx.fillStyle = g; bx.beginPath(); bx.arc(GX + sh, GY, 0.5 * S * D, 0, TAU); bx.fill(); bx.restore();
 
+      const spotR = (mobile ? 64 : 78) / S; // the spotlight's radius, in tree units
       const lit = (c) => {
         const ux = c.x - CROWN.x, uy = (c.y - CROWN.y) * 1.6, um = Math.hypot(ux, uy) || 1;
-        const lX = (m.x * W - (X0 + c.x * S)) / S, lY = (m.y * H - (G0 + c.y * S)) / S, lm = Math.hypot(lX, lY) || 1;
+        const lX = (sun.x * W - (X0 + c.x * S)) / S, lY = (sun.y * H - (G0 + c.y * S)) / S, lm = Math.hypot(lX, lY) || 1;
         const facing = (ux * lX + uy * lY) / (um * lm);
-        return clamp(0.02 + c.f * 0.38 + facing * 0.42 + Math.max(0, 1 - lm / 0.5) * 0.5);
+        const day = 0.02 + c.f * 0.38 + facing * 0.36 + Math.max(0, 1 - lm / 0.5) * 0.25;
+        // leaves inside the spotlight turn to full sun; the rest of the crown settles a little into shade
+        const md = Math.hypot(m.x * W - (X0 + c.x * S), m.y * H - (G0 + c.y * S)) / S;
+        return clamp(day * (1 - 0.3 * m.a) + m.a * Math.max(0, 1 - md / (spotR * 1.6)) * 0.9);
       };
       const drawClusters = (front) => {
         tree.clusters.forEach((c, i) => {
@@ -554,7 +593,8 @@
           const cxp = X0 + c.x * S, cyp = G0 + c.y * S, md = Math.hypot(cxp - m.px, cyp - m.py) / S;
           const flutter = reduced ? 0 : Math.max(0, 1 - md / 0.14) * Math.sin(t * 11 + c.ph) * 0.006;
           const sway = reduced ? 0 : (w0 * 0.007 + Math.sin(t * 1.25 + c.ph) * 0.0025) * h + flutter;
-          const sp = sprites[i], sc = (c.r / 0.06) * p, size = sp.size * sc;
+          const sp = sprites[i]; if (!sp) return; // still being made
+          const sc = (c.r / 0.06) * p, size = sp.size * sc;
           const [X, Y] = P(c.x + sway + c.side * k * 0.03, c.y + Math.cos(t * 1.05 + c.ph) * 0.0015 * h + k * k * 0.12);
           // Unrotated draws keep this cheap; each sprite already has leaves in every direction.
           bx.globalAlpha = clamp(p * 1.5) * (1 - k);
@@ -581,14 +621,14 @@
       // the wood, revealed from the ground up while the tree grows
       const top = Math.floor(wood.height * (1 - grow));
       const settled = grow >= 1 && grown(-1) >= 0.85 && grown(1) >= 0.85 && gens[-1].a === 1 && gens[1].a === 1;
-      if (settled) {
+      if (settled && woods[-1] && woods[1]) {
         if (!woodAll) {
           woodAll = document.createElement('canvas'); woodAll.width = wood.width; woodAll.height = wood.height;
           const wg = woodAll.getContext('2d'); [-1, 1, 0].forEach((sd) => wg.drawImage(woods[sd], 0, 0));
         }
         bx.drawImage(woodAll, GX - wood.ox, GY - wood.oy);
       } else [-1, 1, 0].forEach((side) => {
-        const wa = side ? easeOut(gens[side].a / 0.6) : 1; if (wa <= 0) return;
+        const wa = side ? easeOut(gens[side].a / 0.6) : 1; if (wa <= 0 || !woods[side]) return;
         bx.globalAlpha = wa;
         const sink = GY - wood.oy + (1 - wa) * 0.015 * S * D;
         if (!side) { if (grow > 0) bx.drawImage(woods[0], 0, top, wood.width, wood.height - top, GX - wood.ox, sink + top, wood.width, wood.height - top); return; }
@@ -598,17 +638,30 @@
       bx.globalAlpha = 1;
       drawClusters(true);
 
-      // sunlight from the cursor, and the far side of the crown in shade
       bx.globalCompositeOperation = 'source-atop';
-      g = bx.createRadialGradient(lbx, lby, 0, lbx, lby, 0.6 * S * D);
-      g.addColorStop(0, dark ? 'rgba(255,200,120,.34)' : 'rgba(255,224,150,.38)'); g.addColorStop(0.5, dark ? 'rgba(255,200,120,.12)' : 'rgba(255,224,150,.14)'); g.addColorStop(1, 'rgba(255,222,150,0)');
+      bx.beginPath(); bx.rect(0, 0, buf.width, buf.height); bx.clip(); // the light stays on the tree
+      // the far side of the crown, away from the daylight, in shade
+      const sbx = sun.x * W * D - BX, sby = sun.y * H * D - BY;
+      const ax = GX - (sbx - GX), ay = (GY - 0.3 * S * D) - (sby - (GY - 0.3 * S * D)) * 0.4;
+      g = bx.createLinearGradient(sbx, sby, ax, ay);
+      g.addColorStop(0, 'rgba(20,28,10,0)'); g.addColorStop(1, dark ? 'rgba(6,10,4,.4)' : 'rgba(26,34,12,.24)');
       bx.fillStyle = g; bx.fillRect(0, 0, buf.width, buf.height);
-      const ax = GX - (lbx - GX), ay = (GY - 0.3 * S * D) - (lby - (GY - 0.3 * S * D)) * 0.4;
-      g = bx.createLinearGradient(lbx, lby, ax, ay);
-      g.addColorStop(0, 'rgba(20,28,10,0)'); g.addColorStop(1, dark ? 'rgba(6,10,4,.42)' : 'rgba(26,34,12,.26)');
-      bx.fillStyle = g; bx.fillRect(0, 0, buf.width, buf.height);
+      // the spotlight: a small bright pool where the cursor is, and the rest of the tree a shade darker
+      if (m.a > 0.004) {
+        const r = spotR * S * D, A = m.a;
+        g = bx.createRadialGradient(lbx, lby, 0, lbx, lby, r * 3);
+        // golden light on the tree's own pixels: sunlit leaves turn yellow-green, the bark warms
+        const warm = dark ? '255,196,92' : '255,212,96';
+        g.addColorStop(0, `rgba(${warm},${0.42 * A})`); g.addColorStop(0.1, `rgba(${warm},${0.26 * A})`);
+        g.addColorStop(0.3, `rgba(${warm},0)`); g.addColorStop(1, `rgba(${warm},0)`);
+        bx.fillStyle = g; bx.fillRect(lbx - r, lby - r, 2 * r, 2 * r);
+        // and the rest of the tree a shade darker, so the eye goes to the light
+        g = bx.createRadialGradient(lbx, lby, 0, lbx, lby, r * 3);
+        g.addColorStop(0.3, 'rgba(12,10,4,0)'); g.addColorStop(1, `rgba(12,10,4,${(dark ? 0.32 : 0.18) * A})`);
+        bx.fillStyle = g; bx.fillRect(0, 0, buf.width, buf.height);
+      }
       bx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(buf, BX, BY);
+      ctx.restore();
 
       // generation labels beneath the three trunks
       if (!mobile) {
@@ -627,7 +680,8 @@
           ctx.restore();
         }
       }
-      if (running && !reduced && !(once && sleeping)) requestAnimationFrame(frame);
+      drew = true;
+      if (running && (job || (!reduced && !(once && sleeping)))) requestAnimationFrame(frame);
     }
 
     size();
@@ -639,11 +693,18 @@
     hero.addEventListener('pointermove', (e) => {
       const r = hero.getBoundingClientRect();
       m.tx = (e.clientX - r.left) / W; m.ty = (e.clientY - r.top) / H; m.px = e.clientX - r.left; m.py = e.clientY - r.top; m.last = performance.now();
+      if (!m.a) { m.x = m.tx; m.y = m.ty; } // a new spotlight appears where the cursor is, without sliding in
+      m.on = 1; m.off = e.pointerType === 'mouse' ? 0 : m.last + 1800; // a touch light fades soon after the finger lifts
       nearTrunk(m.px, m.py);
       if (reduced) requestAnimationFrame(frame); else wake();
     });
-    hero.addEventListener('pointerleave', () => { m.px = m.py = -9999; });
-    hero.addEventListener('pointerdown', (e) => { const r = hero.getBoundingClientRect(); m.last = performance.now(); nearTrunk(e.clientX - r.left, e.clientY - r.top); wake(); });
+    hero.addEventListener('pointerleave', () => { m.px = m.py = -9999; m.on = 0; m.last = performance.now(); wake(); });
+    hero.addEventListener('pointerdown', (e) => {
+      const r = hero.getBoundingClientRect(); m.last = performance.now();
+      m.tx = (e.clientX - r.left) / W; m.ty = (e.clientY - r.top) / H; if (!m.a) { m.x = m.tx; m.y = m.ty; }
+      m.on = 1; m.off = e.pointerType === 'mouse' ? 0 : m.last + 1800;
+      nearTrunk(e.clientX - r.left, e.clientY - r.top); wake();
+    });
     hero.addEventListener('focusin', () => { m.last = performance.now(); wake(); });
     new IntersectionObserver(([en]) => {
       const was = running; running = en.isIntersecting;
@@ -653,15 +714,16 @@
     // Give the drawing memory back as the page goes, so a reload never holds two copies.
     addEventListener('pagehide', () => {
       running = false;
-      [canvas, buf, shadow, ground, woodAll, ...Object.values(woods)].forEach((c) => { if (c) c.width = c.height = 0; });
-      sprites = []; woods = {}; woodAll = null;
+      [canvas, shadow, ground, woodAll, ...Object.values(woods)].forEach((c) => { if (c) c.width = c.height = 0; });
+      sprites = []; woods = {}; woodAll = null; job = null; built = ''; wood = null;
     });
     addEventListener('pageshow', (e) => { if (e.persisted) { size(); running = true; requestAnimationFrame(frame); } });
     // Paint once more when the animation loop is not running (reduced motion, or off screen).
     // Never start a second loop while one runs.
     const paint = () => { if (reduced || !running || sleeping) { force = true; requestAnimationFrame(frame); } };
     // Resizing clears the canvas, so it always needs a paint.
-    return { redraw: paint, relayout: () => { size(); paint(); } };
+    // A relayout with the same size only moves the tree; nothing is painted again.
+    return { redraw: paint, relayout: () => { const k = built, x = X0, y = G0; size(); if (k !== built || x !== X0 || y !== G0) paint(); } };
   }
 
   // The painters are shared with the Readiness Lens tree, so both trees look alike.
