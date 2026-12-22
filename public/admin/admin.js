@@ -1,56 +1,13 @@
 import { renderMaintenancePage } from '/lib/maintenance-page.js';
 import { DEFAULT_MAINTENANCE, LIMITS } from '/lib/defaults.js';
 
-const $ = (s, el = document) => el.querySelector(s);
-const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+import { $, $$, api, confirmBox, errText, ERRORS, fmtDate, state as shared, toast } from './core.js';
+import { contentDirty, initContent, loadContent, showContent } from './content.js';
+import { initWriting, loadWritings, showWriting, writingCounts, writingDirty } from './writing.js';
+import { initMedia, loadMedia, showMedia } from './media.js';
+import { initMessages, loadMessages, showMessages, unreadCount } from './messages.js';
 
-const state = { session: null, saved: null, draft: null, storage: false };
-
-/* ---------- api ---------- */
-async function api(path, opts = {}) {
-  const res = await fetch(path, {
-    ...opts,
-    headers: { 'content-type': 'application/json', ...(opts.headers || {}) },
-    credentials: 'same-origin'
-  });
-  let data = {};
-  try { data = await res.json(); } catch {}
-  if (res.status === 401 && path !== '/api/session') { showLogin(); throw new Error('unauthorized'); }
-  if (!res.ok) throw Object.assign(new Error(data.error || `http_${res.status}`), { status: res.status });
-  return data;
-}
-
-const ERRORS = {
-  invalid_credentials: 'That username and password do not match.',
-  too_many_attempts: 'Too many attempts. Please wait 15 minutes and try again.',
-  admin_not_configured: 'The admin password has not been set up yet.',
-  storage_not_connected: 'Storage is not connected yet, so this cannot be saved. See Setup.',
-  title_required: 'The heading cannot be empty.',
-  forbidden: 'This request was blocked for security. Reload the page and try again.'
-};
-const errText = (e) => ERRORS[e.message] || 'Something went wrong. Please try again.';
-
-/* ---------- ui helpers ---------- */
-function toast(msg, err = false) {
-  const t = document.createElement('div');
-  t.className = 'toast' + (err ? ' err' : '');
-  t.innerHTML = `<svg><use href="#${err ? 'i-alert' : 'i-check'}"/></svg><span></span>`;
-  t.querySelector('span').textContent = msg;
-  $('#toasts').append(t);
-  setTimeout(() => t.remove(), 4200);
-}
-
-function confirmBox(title, text, okLabel, danger = false) {
-  const d = $('#confirm');
-  $('#cTitle').textContent = title;
-  $('#cText').textContent = text;
-  $('#cOk').textContent = okLabel;
-  $('#cOk').className = 'btn ' + (danger ? 'danger' : 'primary');
-  d.showModal();
-  return new Promise((r) => d.addEventListener('close', () => r(d.returnValue === 'ok'), { once: true }));
-}
-
-const fmtDate = (iso) => iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : null;
+const state = { saved: null, draft: null };
 
 /* ---------- auth ---------- */
 function showLogin(setupMissing = false) {
@@ -86,17 +43,30 @@ $('#loginForm').addEventListener('submit', async (e) => {
 });
 
 $('#logout').addEventListener('click', async () => {
-  if (isDirty() && !(await confirmBox('Sign out?', 'You have unsaved changes. They will be lost.', 'Sign out', true))) return;
+  if (anyDirty() && !(await confirmBox('Sign out?', 'You have unsaved changes. They will be lost.', 'Sign out', true))) return;
   await api('/api/session', { method: 'DELETE' }).catch(() => {});
   state.draft = state.saved;
-  showLogin();
+  location.reload();
 });
+document.addEventListener('admin:signedout', () => showLogin());
+const anyDirty = () => isDirty() || contentDirty() || writingDirty();
 
 /* ---------- routing ---------- */
-const VIEWS = { overview: ['Dashboard', 'Overview'], status: ['Site', 'Site status'], setup: ['System', 'Setup'] };
-function route() {
-  const v = (location.hash || '#overview').slice(1);
+const VIEWS = {
+  overview: ['Dashboard', 'Overview'], status: ['Site', 'Site status'],
+  sections: ['Content', 'Home sections'], menu: ['Content', 'Menu'], writing: ['Content', 'Writing and research'],
+  media: ['Content', 'Media'], messages: ['Content', 'Messages'], settings: ['System', 'Settings'], setup: ['System', 'Setup']
+};
+let lastHash = location.hash;
+async function route() {
+  const [v, arg] = (location.hash || '#overview').slice(1).split('/');
   const view = VIEWS[v] ? v : 'overview';
+  // leaving the writing editor with unsaved changes
+  const [pv, parg] = lastHash.slice(1).split('/');
+  if (pv === 'writing' && parg && (view !== 'writing' || arg !== parg) && writingDirty()) {
+    if (!(await confirmBox('Leave without saving?', 'Your changes to this item will be lost.', 'Leave', true))) { history.replaceState(null, '', lastHash); return; }
+  }
+  lastHash = location.hash;
   $$('.view').forEach((s) => (s.hidden = s.dataset.view !== view));
   $$('.side nav a[data-view]').forEach((a) => a.classList.toggle('on', a.dataset.view === view));
   $('#crumb').textContent = VIEWS[view][0];
@@ -104,6 +74,11 @@ function route() {
   $('#side').classList.remove('open');
   $('#savebar').hidden = !(view === 'status' && isDirty());
   if (view === 'status') renderPreview();
+  showContent(view, arg);
+  if (view === 'writing') showWriting(arg || '');
+  if (view === 'media') showMedia();
+  if (view === 'messages') showMessages();
+  if (view === 'overview') paintOverview();
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -124,21 +99,23 @@ function paintStatus() {
   const when = fmtDate(state.saved?.updatedAt);
   $('#ovUpdated').textContent = when ? `Last changed ${when}${state.saved.updatedBy ? ` by ${state.saved.updatedBy}` : ''}.` : 'Using the built-in default settings.';
   $('#ovToggle').textContent = on ? 'Take the site live' : 'Put the site under maintenance';
-  $('#ovToggle').disabled = !state.storage;
+  $('#ovToggle').disabled = !shared.storage;
 
-  $('#storageBanner').hidden = state.storage;
-  $('#setupDot').hidden = state.storage && state.session?.setup?.adminPassword;
+  $('#storageBanner').hidden = shared.storage;
 
   const checks = [
     [true, 'Admin password', 'Set, and you are signed in.'],
-    [state.storage, 'Storage', state.storage ? 'Connected. Changes are saved and published instantly.' : 'Not connected yet. Changes cannot be saved. See Setup.'],
+    [shared.storage, 'Storage', shared.storage ? 'Connected. Changes are saved and published instantly.' : 'Not connected yet. Changes cannot be saved. See Setup.'],
     [true, 'Maintenance page', 'Ready, with editable text.'],
-    [false, 'Content editor', 'Comes in the next phase, after you approve the front end.']
+    [true, 'Content editor', 'Sections, menu, writing, messages and settings can be edited.'],
+    [shared.blob, 'File storage (uploads)', shared.blob ? 'Connected. You can upload photos and PDFs.' : 'Not connected yet, so photos and PDFs cannot be uploaded. See Setup.']
   ];
   $('#checks').innerHTML = checks.map(([ok, t, s]) => `<li class="${ok ? '' : 'todo'}"><i class="ic"><svg><use href="#${ok ? 'i-check' : 'i-alert'}"/></svg></i><div><b></b><span></span></div></li>`).join('');
   $$('#checks li').forEach((li, i) => { li.querySelector('b').textContent = checks[i][1]; li.querySelector('span').textContent = checks[i][2]; });
   $('#stepPw').classList.add('done');
-  $('#stepKv').classList.toggle('done', state.storage);
+  $('#stepKv').classList.toggle('done', shared.storage);
+  $('#stepBlob').classList.toggle('done', shared.blob);
+  $('#setupDot').hidden = shared.storage && shared.blob;
 }
 
 $('#ovToggle').addEventListener('click', async () => {
@@ -210,12 +187,12 @@ $('#mSave').addEventListener('click', async () => {
   await save(d);
 });
 addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && !$('#savebar').hidden) { e.preventDefault(); $('#mSave').click(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && !$('#savebar').hidden && !$('.view[data-view=status]').hidden) { e.preventDefault(); $('#mSave').click(); }
 });
-addEventListener('beforeunload', (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', (e) => { if (anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
-$$('.seg button').forEach((b) => b.addEventListener('click', () => {
-  $$('.seg button').forEach((x) => x.classList.toggle('on', x === b));
+$$('.preview-card .seg button').forEach((b) => b.addEventListener('click', () => {
+  $$('.preview-card .seg button').forEach((x) => x.classList.toggle('on', x === b));
   $('#frame').classList.toggle('mobile', b.dataset.size === 'mobile');
 }));
 
@@ -237,22 +214,43 @@ async function save(values) {
   }
 }
 
+/* ---------- overview ---------- */
+async function paintOverview() {
+  const w = writingCounts();
+  const stats = [
+    [w ? w.published : '…', 'Published items', '#writing'],
+    [w ? w.drafts : '…', 'Drafts', '#writing'],
+    [unreadCount(), 'Unread messages', '#messages'],
+    [shared.blob ? (await loadMedia()).length : '–', 'Files in media', '#media']
+  ];
+  $('#stats').replaceChildren(...stats.map(([n, l, href]) => {
+    const a = document.createElement('a'); a.href = href; a.className = 'stat';
+    const b = document.createElement('b'); b.textContent = n;
+    const sp = document.createElement('span'); sp.textContent = l;
+    a.append(b, sp); return a;
+  }));
+}
+
 /* ---------- boot ---------- */
+initContent(); initWriting(); initMedia(); initMessages();
 async function boot() {
   const s = await api('/api/session').catch(() => null);
   if (!s) { showLogin(); return; }
-  state.session = s;
+  shared.session = s;
   if (!s.signedIn) { showLogin(!s.setup.adminPassword); return; }
 
   const { maintenance, storage } = await api('/api/admin/maintenance');
   state.saved = maintenance;
   state.draft = { ...maintenance };
-  state.storage = storage;
+  shared.storage = storage;
+  shared.blob = !!s.setup.blob;
+  await Promise.all([loadContent().catch(() => null), loadWritings().catch(() => null), loadMessages()]);
 
   $('#meName').textContent = s.user;
   $('#avatar').textContent = (s.user || 'a')[0];
   $('#login').hidden = true;
   $('#app').hidden = false;
+  $$('[data-wip]').forEach((el) => (el.hidden = false));
   fillForm(maintenance);
   onEdit();
   paintStatus();
