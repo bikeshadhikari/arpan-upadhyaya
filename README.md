@@ -57,14 +57,18 @@ Until storage is connected, the site uses the built-in defaults (maintenance on)
 
 ### How it works
 
+Built with Next.js (App Router).
+
 ```
-middleware.js              runs before every page: shows the maintenance page (HTTP 503) when on
-api/session.js             sign in / sign out (signed, HttpOnly cookie; rate-limited)
-api/admin/maintenance.js   read / save maintenance settings (admin only)
-lib/                       shared code: auth, storage (Upstash REST), maintenance page template
-admin/                     the dashboard (no build step)
-scripts/dev-server.js      local stand-in for Vercel:  ADMIN_PASSWORD=x FAKE_KV=1 npm run dev
-scripts/test.js            end-to-end checks:  npm test
+app/                       pages: home, /writing, /writing/[slug], not found; app/api/** route handlers
+components/                the page markup (server components) and Boot (loads the animation scripts)
+proxy.js                   runs before every page: shows the maintenance page (HTTP 503) when on
+lib/api/                   API logic: session (sign in/out), contact form, admin content/writings/media/messages
+lib/                       shared code: auth, storage (Upstash REST), content defaults, maintenance page
+public/assets/             styles, images and the hero/section scripts (banyan.js, site.js)
+public/admin/              the dashboard (static, no build step)
+scripts/dev-local.js       local dev with an in-memory store:  ADMIN_PASSWORD=x npm run dev:local
+scripts/test.js            end-to-end checks against the production build:  npm run build && npm test
 ```
 
 ## Back end: next phase (after the front end is approved)

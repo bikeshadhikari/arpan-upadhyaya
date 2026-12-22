@@ -1,1 +1,4 @@
 node_modules
+public/lib
+.next
+next-env.d.ts
