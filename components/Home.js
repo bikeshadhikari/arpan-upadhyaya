@@ -2,7 +2,7 @@
 // The markup matches what public/assets/js/site.js and site.css expect.
 import { safeUrl } from '../lib/esc.js';
 import { lines, localHref } from '../lib/view.js';
-import { KATHMANDU_MAP } from '../lib/art/kathmandu.js';
+import { BOUNDS, KINDS, PLACES, SOURCES, project } from '../lib/valley.js';
 import Meta, { Arrow } from './Meta.js';
 
 const href = (h) => localHref(h, 'home');
@@ -23,7 +23,7 @@ function Hero({ s, settings }) {
       </div>
       <div className="hero-foot">
         <span>{s.footLine}</span>
-        <span className="hint" id="heroHint">Move the cursor: you are the light.</span>
+        <span className="hint" id="heroHint">Point at the tree: the light follows you.</span>
       </div>
     </section>
   );
@@ -128,11 +128,8 @@ function Study({ s }) {
     <section className="study" id="study" data-section="study">
       <div className="study-pin" id="studyPin">
         <div className="wrap study-head">
-          <div>
-            <h2 className="grow-title">{s.title}</h2>
-            <p className="lede">{s.intro}</p>
-          </div>
-          <figure className="km" dangerouslySetInnerHTML={{ __html: KATHMANDU_MAP }} />
+          <h2 className="grow-title">{s.title}</h2>
+          <p className="lede">{s.intro}</p>
         </div>
         <div className="track-wrap">
           <ol className="track" id="track">
@@ -141,7 +138,73 @@ function Study({ s }) {
         </div>
         <div className="wrap prog"><span id="progLabel">Question 1 of {qs.length}</span><div className="bar"><i id="progBar"></i></div><span className="muted-s">Scroll to move through the study</span></div>
       </div>
+      <Valley s={s} />
     </section>
+  );
+}
+
+// The Kathmandu Valley, drawn (public/assets/art/valley.svg, loaded when near),
+// with the places where family enterprise is easy to see.
+function Valley({ s }) {
+  const { W, H } = BOUNDS;
+  const pct = (x, y) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
+  const pts = PLACES.map((p) => { const [x, y] = project(p.lat, p.lon); return { ...p, x, y, X: x + (p.hx || 0), Y: y + (p.hy || 0) }; });
+  return (
+    <div className="valley" id="valley">
+      <div className="wrap">
+        <div className="valley-head">
+          <p className="eyebrow">Kathmandu Valley</p>
+          <h3 className="valley-title">{s.mapTitle}</h3>
+          <p className="lede">{s.mapIntro}</p>
+        </div>
+        <div className="v-filters" role="group" aria-label="Show places">
+          <button type="button" aria-pressed="true" data-f="all">All places</button>
+          {Object.entries(KINDS).map(([k, v]) => <button key={k} type="button" aria-pressed="false" data-f={k}><i className={`k-${k}`}></i>{v}</button>)}
+        </div>
+        <div className="valley-stage">
+        <div className="valley-scroll">
+          <div className="valley-map" id="valleyMap" data-f="all">
+            <div className="valley-art" id="valleyArt" data-src="/assets/art/valley.svg" aria-hidden="true"></div>
+            <svg className="v-leads" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+              {pts.map((p) => (
+                <g key={p.id} className={`k-${p.kind}`} data-id={p.id}>
+                  {p.hx ? <path d={`M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${p.X.toFixed(1)} ${p.Y.toFixed(1)}`} /> : null}
+                  <circle cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r="5" />
+                </g>
+              ))}
+            </svg>
+            {pts.map((p, i) => (
+              <button key={p.id} type="button" className={`v-pin k-${p.kind}${(p.hx || 0) < 0 ? ' left' : ''}`} data-id={p.id} data-kind={p.kind} style={{ ...pct(p.X, p.Y), '--d': `${i * 90}ms` }}
+                aria-label={`${p.name}: ${p.trade}`} aria-controls={`vc-${p.id}`} aria-pressed={i === 0 ? 'true' : 'false'}>
+                <b>{i + 1}</b><span>{p.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="v-cards" aria-live="polite">
+          {pts.map((p, i) => (
+            <article key={p.id} id={`vc-${p.id}`} className={`v-card k-${p.kind}`} data-id={p.id} hidden={i !== 0}>
+              <p className="v-kind"><i></i>{KINDS[p.kind]}</p>
+              <h4>{p.name} <span lang="ne">{p.np}</span></h4>
+              <p className="v-trade">{p.trade}</p>
+              <p>{p.text}</p>
+              <p className="v-lens"><b>Through the succession lens</b>{p.lens}</p>
+            </article>
+          ))}
+        </div>
+        </div>
+        <ol className="v-list">
+          {pts.map((p, i) => (
+            <li key={p.id}><button type="button" data-id={p.id} data-kind={p.kind} aria-pressed={i === 0 ? 'true' : 'false'}><b>{i + 1}</b><span>{p.name}<small>{p.trade}</small></span></button></li>
+          ))}
+        </ol>
+        <details className="v-src">
+          <summary>Sources for the places on this map</summary>
+          <ol>{SOURCES.map(([t, u]) => <li key={u}><a href={u} target="_blank" rel="noopener noreferrer">{t}</a></li>)}</ol>
+          <p>The map is drawn for this site and is schematic: positions are true, details are simplified.</p>
+        </details>
+      </div>
+    </div>
   );
 }
 
