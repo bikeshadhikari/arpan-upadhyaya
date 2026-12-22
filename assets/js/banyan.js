@@ -7,6 +7,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+  const easeInOut = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
   const backOut = (t) => { t = clamp(t); const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -38,11 +39,12 @@
   function design(seed) {
     const R = rng(seed);
     const tubes = [], roots = [], tips = [], hang = [], trunks = [];
-    const tube = (pts, z = 1) => {
+    const tube = (pts, z = 1, side = 0) => {
       // trunks flare out where they meet the ground
       if (z === 2) pts.forEach((p, i) => { p.w *= 1 + 0.85 * Math.pow(1 - i / (pts.length - 1), 5); });
-      tubes.push({ pts, z }); return pts;
+      tubes.push({ pts, z, side }); return pts;
     };
+    const sideOf = (x, edge) => (Math.abs(x) > edge ? Math.sign(x) : 0);
 
     // Generation 1: a braided centre trunk of several stems.
     const stems = 6;
@@ -50,24 +52,24 @@
       const f = i / (stems - 1) - 0.5, x0 = f * 0.15, top = -0.34 - R() * 0.08, xe = f * 0.22 + (R() - 0.5) * 0.03;
       tube(bez([x0, 0.006], [x0 * 0.5 + (R() - 0.5) * 0.02, -0.1], [x0 * 0.1 + (R() - 0.5) * 0.02, -0.22], [xe, top], 0.05 - Math.abs(f) * 0.016, 0.014), 2);
     }
-    trunks.push({ x: 0, gen: 1 });
+    trunks.push({ x: 0, gen: 1, side: 0 });
 
     // Generations 2 and 3: side trunks joined to the centre by great arching limbs.
     [-1, 1].forEach((g) => {
       const sx = 0.29 * g;
-      tube(bez([sx, 0.006], [sx + 0.012 * g, -0.08], [sx - 0.008 * g, -0.18], [sx + 0.01 * g, -0.31], 0.056, 0.022), 2);
-      tube(bez([sx - 0.016 * g, 0.004], [sx - 0.012 * g, -0.1], [sx + 0.004 * g, -0.2], [sx + 0.05 * g, -0.33], 0.028, 0.012), 2);
-      tube(bez([0.015 * g, -0.27], [0.09 * g, -0.37], [0.23 * g, -0.37], [sx, -0.25], 0.044, 0.03), 1);
+      tube(bez([sx, 0.006], [sx + 0.012 * g, -0.08], [sx - 0.008 * g, -0.18], [sx + 0.01 * g, -0.31], 0.056, 0.022), 2, g);
+      tube(bez([sx - 0.016 * g, 0.004], [sx - 0.012 * g, -0.1], [sx + 0.004 * g, -0.2], [sx + 0.05 * g, -0.33], 0.028, 0.012), 2, g);
+      tube(bez([0.015 * g, -0.27], [0.09 * g, -0.37], [0.23 * g, -0.37], [sx, -0.25], 0.044, 0.03), 1, g);
       tube(bez([0.01 * g, -0.29], [0.06 * g, -0.36], [0.12 * g, -0.4], [0.17 * g, -0.44], 0.03, 0.016), 1);
-      tube(bez([0.17 * g, -0.355], [0.2 * g, -0.41], [0.23 * g, -0.45], [0.26 * g, -0.48], 0.022, 0.012), 1);
-      tube(bez([sx, -0.25], [sx + 0.06 * g, -0.29], [sx + 0.11 * g, -0.3], [sx + 0.17 * g, -0.29], 0.024, 0.012), 1);
-      tube(bez([sx, -0.25], [sx + 0.02 * g, -0.32], [sx + 0.04 * g, -0.37], [sx + 0.06 * g, -0.42], 0.022, 0.012), 1);
-      trunks.push({ x: sx, gen: g < 0 ? 2 : 3 });
+      tube(bez([0.17 * g, -0.355], [0.2 * g, -0.41], [0.23 * g, -0.45], [0.26 * g, -0.48], 0.022, 0.012), 1, g);
+      tube(bez([sx, -0.25], [sx + 0.06 * g, -0.29], [sx + 0.11 * g, -0.3], [sx + 0.17 * g, -0.29], 0.024, 0.012), 1, g);
+      tube(bez([sx, -0.25], [sx + 0.02 * g, -0.32], [sx + 0.04 * g, -0.37], [sx + 0.06 * g, -0.42], 0.022, 0.012), 1, g);
+      trunks.push({ x: sx, gen: g < 0 ? 2 : 3, side: g });
     });
     tube(bez([0, -0.27], [0.01, -0.34], [-0.01, -0.4], [0.01, -0.47], 0.04, 0.02), 1);
 
     // Recursive crown branches from the limb ends.
-    function grow(x, y, ang, len, w, d) {
+    function grow(x, y, ang, len, w, d, side) {
       ang = clamp(ang, -Math.PI * 0.94, -Math.PI * 0.06);
       let ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
       if (ey > BOTTOM(ex) + 0.02) ey = BOTTOM(ex) + 0.02;
@@ -75,14 +77,14 @@
       if (Math.abs(ex) > 0.49) ex = 0.49 * Math.sign(ex);
       const nx = -(ey - y), ny = ex - x, bend = (R() - 0.5) * 0.35;
       const mx = (x + ex) / 2 + nx * bend, my = (y + ey) / 2 + ny * bend;
-      tube(bez([x, y], [mx, my], [mx, my], [ex, ey], w, w * 0.7, 10), 0);
-      if (d >= 4 || w < 0.0035) { tips.push({ x: ex, y: ey }); return; }
+      tube(bez([x, y], [mx, my], [mx, my], [ex, ey], w, w * 0.7, 10), 0, side || sideOf(ex, 0.33));
+      if (d >= 4 || w < 0.0035) { tips.push({ x: ex, y: ey, side: side || sideOf(ex, 0.33) }); return; }
       const n = R() < 0.4 ? 3 : 2;
       for (let i = 0; i < n; i++) {
         let a = ang + (i - (n - 1) / 2) * (0.6 + R() * 0.25) + (R() - 0.5) * 0.3;
         a = lerp(a, -Math.PI / 2, 0.1);
         if (ey < TOP(ex) + 0.08) a = lerp(a, Math.cos(ang) < 0 ? -Math.PI * 0.95 : -0.05, 0.45);
-        grow(ex, ey, a, len * (0.7 + R() * 0.12), w * 0.66, d + 1);
+        grow(ex, ey, a, len * (0.7 + R() * 0.12), w * 0.66, d + 1, side);
       }
     }
     tubes.slice().forEach((t) => {
@@ -90,8 +92,8 @@
       const a = t.pts[t.pts.length - 1], b = t.pts[t.pts.length - 4];
       const ang = Math.atan2(a.y - b.y, a.x - b.x);
       const up = Math.cos(ang) < 0 ? -Math.PI * 0.7 : -Math.PI * 0.3;
-      grow(a.x, a.y, lerp(ang, up, 0.6), 0.075, a.w * 0.9, 1);
-      if (R() < 0.8) grow(a.x, a.y, lerp(ang, -Math.PI / 2, 0.5) + (R() - 0.5) * 0.6, 0.06, a.w * 0.7, 2);
+      grow(a.x, a.y, lerp(ang, up, 0.6), 0.075, a.w * 0.9, 1, t.side);
+      if (R() < 0.8) grow(a.x, a.y, lerp(ang, -Math.PI / 2, 0.5) + (R() - 0.5) * 0.6, 0.06, a.w * 0.7, 2, t.side);
     });
 
     // Buttress roots flowing out over the ground.
@@ -99,7 +101,8 @@
       for (let i = 0; i < n; i++) {
         const side = i % 2 ? 1 : -1, reach = (0.35 + R() * 0.65) * spread * side;
         const x0 = cx + side * (0.006 + R() * 0.02), x1 = cx + reach;
-        roots.push(bez([x0, -0.03 - R() * 0.02], [x0 + reach * 0.12, -0.012], [x0 + reach * 0.55, 0.002], [x1, 0.008 + R() * 0.006], w * (0.6 + R() * 0.5), 0.0025, 18));
+        const pts = bez([x0, -0.03 - R() * 0.02], [x0 + reach * 0.12, -0.012], [x0 + reach * 0.55, 0.002], [x1, 0.008 + R() * 0.006], w * (0.6 + R() * 0.5), 0.0025, 18);
+        pts.side = sideOf(cx, 0.1); roots.push(pts);
       }
     };
     rootFan(0, 14, 0.24, 0.04);
@@ -114,7 +117,7 @@
       const u = Math.pow(R(), 0.8), y = lerp(top + 0.015, bot, u);
       const f = 1 - u; // 1 at the top surface
       clusters.push({
-        x, y, f, r: 0.042 + R() * 0.024,
+        x, y, f, r: 0.042 + R() * 0.024, side: sideOf(x, 0.3), rd: R(),
         sprite: (R() * 1e6) | 0, ph: R() * TAU, front: f > 0.35 || R() > 0.5,
         at: 1.3 + Math.hypot(x, y + 0.28) * 1.6 + R() * 0.35
       });
@@ -122,7 +125,7 @@
     // A few low sprays at the crown's edges, as in a real banyan.
     for (let i = 0; i < 24; i++) {
       const g = i % 2 ? 1 : -1, x = g * (0.36 + R() * 0.14), y = BOTTOM(x) + R() * 0.04;
-      clusters.push({ x, y, f: 0.2, r: 0.036 + R() * 0.016, sprite: (R() * 1e6) | 0, ph: R() * TAU, front: true, at: 2.2 + R() * 0.5 });
+      clusters.push({ x, y, f: 0.2, r: 0.036 + R() * 0.016, side: sideOf(x, 0.3), rd: R(), sprite: (R() * 1e6) | 0, ph: R() * TAU, front: true, at: 2.2 + R() * 0.5 });
     }
     clusters.sort((a, b) => a.f - b.f);
 
@@ -131,7 +134,7 @@
       if (!c.front || c.f > 0.85) return;
       let best = null, bd = 1e9;
       tips.forEach((t) => { const d = (t.x - c.x) ** 2 + (t.y - c.y) ** 2; if (d < bd) { bd = d; best = t; } });
-      if (best && bd < 0.012) tube(bez([best.x, best.y], [best.x, (best.y + c.y) / 2], [(best.x + c.x) / 2, c.y], [c.x, c.y + c.r * 0.3], 0.004, 0.0018, 8), 0);
+      if (best && bd < 0.012) tube(bez([best.x, best.y], [best.x, (best.y + c.y) / 2], [(best.x + c.x) / 2, c.y], [c.x, c.y + c.r * 0.3], 0.004, 0.0018, 8), 0, c.side || best.side);
     });
 
     // Aerial roots hanging from the limbs; some reach the ground.
@@ -140,14 +143,14 @@
       if (Math.abs(x) < 0.04 || Math.abs(Math.abs(x) - 0.29) < 0.025) continue;
       const y = BOTTOM(x) + 0.03 + R() * 0.05;
       const toGround = R() < 0.18;
-      hang.push({ x, y, len: toGround ? -y : -y * (0.2 + R() * 0.55), w: 0.0008 + R() * 0.0012, ph: R() * TAU, ground: toGround, at: 2.4 + R() * 1.2, a: 0.45 + R() * 0.45, wave: 0.004 + R() * 0.006 });
+      hang.push({ side: sideOf(x, 0.12), x, y, len: toGround ? -y : -y * (0.2 + R() * 0.55), w: 0.0008 + R() * 0.0012, ph: R() * TAU, ground: toGround, at: 2.4 + R() * 1.2, a: 0.45 + R() * 0.45, wave: 0.004 + R() * 0.006 });
     }
 
     // Ground details.
     const tufts = [], stones = [];
     for (let i = 0; i < 46; i++) {
       const near = R() < 0.5 ? [0, -0.29, 0.29][(R() * 3) | 0] + (R() - 0.5) * 0.18 : (R() * 2 - 1) * 0.5;
-      tufts.push({ x: near, n: 4 + ((R() * 6) | 0), h: 0.008 + R() * (R() < 0.15 ? 0.03 : 0.014), fern: R() < 0.12, ph: R() * TAU });
+      tufts.push({ side: sideOf(near, 0.2), x: near, n: 4 + ((R() * 6) | 0), h: 0.008 + R() * (R() < 0.15 ? 0.03 : 0.014), fern: R() < 0.12, ph: R() * TAU });
     }
     for (let i = 0; i < 16; i++) stones.push({ x: (R() * 2 - 1) * 0.46, r: 0.003 + R() * 0.004 });
 
@@ -287,9 +290,41 @@
     const sun = document.createElement('div'); sun.className = 'hero-sun'; sun.setAttribute('aria-hidden', 'true');
     canvas.before(sun);
     let W = 0, H = 0, D = 1, S = 0, X0 = 0, G0 = 0, BX = 0, BY = 0, mobile = false;
-    let wood = null, ground = null, sprites = [], running = true, t0 = performance.now();
+    let wood = null, woods = {}, ground = null, sprites = [], running = true, t0 = performance.now(), XB = 0, lastT = 0, lastShift = 0;
     const m = { x: 0.8, y: 0.15, tx: 0.8, ty: 0.15, vx: 0, gust: 0, last: 0, px: -9, py: -9 };
     const isDark = () => document.documentElement.dataset.theme === 'dark';
+
+    // Generations 2 and 3 can be taken away (and brought back) from a button beside their trunk.
+    const gens = {};
+    const live = document.createElement('p'); live.className = 'sr'; live.setAttribute('aria-live', 'polite'); hero.append(live);
+    [[-1, 2], [1, 3]].forEach(([side, n]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'gen-btn'; b.dataset.gen = n;
+      const g = gens[side] = { n, on: true, a: 1, btn: b, until: 0 };
+      const label = () => { b.textContent = g.on ? `Remove generation ${n}` : `Bring back generation ${n}`; };
+      label();
+      b.addEventListener('click', () => {
+        g.on = !g.on; label(); g.until = performance.now() + 2200;
+        live.textContent = g.on ? `Generation ${n} is back.` : `Generation ${n} removed. The tree is smaller.`;
+        if (reduced) { g.a = g.on ? 1 : 0; requestAnimationFrame(frame); }
+      });
+      b.addEventListener('focus', () => { g.until = Infinity; place(); b.classList.add('show'); });
+      b.addEventListener('blur', () => { g.until = performance.now() + 1200; });
+      hero.append(b);
+    });
+    const ga = (side) => (side ? gens[side].a : 1);
+    function place() {
+      [-1, 1].forEach((side) => {
+        const g = gens[side];
+        g.btn.style.transform = `translate(${X0 + 0.29 * side * S}px,${G0 - 0.17 * S}px) translate(-50%,-50%)`;
+      });
+    }
+    function nearTrunk(px, py) {
+      const u = (px - X0) / S, v = (py - G0) / S;
+      [-1, 1].forEach((side) => {
+        if (Math.abs(u - 0.29 * side) < 0.09 && v > -0.36 && v < 0.08) gens[side].until = Math.max(gens[side].until, performance.now() + 1400);
+      });
+    }
 
     const P = (x, y) => [(X0 + x * S) * D - BX, (G0 + y * S) * D - BY]; // tree units -> buffer px
 
@@ -354,15 +389,18 @@
         g.fillStyle = 'rgba(255,250,235,.35)'; g.beginPath(); g.ellipse(X - r * 0.3, Y - r * 0.25, r * 0.45, r * 0.25, 0, 0, TAU); g.fill();
       });
 
-      // wood: roots, trunks, limbs and twigs
-      wood = document.createElement('canvas'); wood.width = pw; wood.height = ph;
-      const w = wood.getContext('2d');
+      // wood: roots, trunks, limbs and twigs, one layer per generation so each can leave on its own
       const gl = oy - 0.012 * S * D;
-      [0, 1].forEach((z) => tree.tubes.filter((t) => t.z === z).forEach((t) => paintTube(w, toPx(t.pts), R, k, gl)));
-      tree.roots.forEach((r) => paintTube(w, toPx(r), R, k, gl, false)); // roots emerge from under the trunks
-      tree.tubes.filter((t) => t.z === 2).forEach((t) => paintTube(w, toPx(t.pts), R, k, gl));
+      woods = {};
+      [-1, 1, 0].forEach((side) => {
+      const layer = document.createElement('canvas'); layer.width = pw; layer.height = ph; woods[side] = layer;
+      const w = layer.getContext('2d');
+      const mine = (o) => (o.side || 0) === side;
+      [0, 1].forEach((z) => tree.tubes.filter((t) => t.z === z && mine(t)).forEach((t) => paintTube(w, toPx(t.pts), R, k, gl)));
+      tree.roots.filter(mine).forEach((r) => paintTube(w, toPx(r), R, k, gl, false)); // roots emerge from under the trunks
+      tree.tubes.filter((t) => t.z === 2 && mine(t)).forEach((t) => paintTube(w, toPx(t.pts), R, k, gl));
       // grass and ferns in front of the roots
-      tree.tufts.forEach((tf) => {
+      tree.tufts.filter(mine).forEach((tf) => {
         const X = ox + tf.x * S * D, Y = gy - 0.004 * S * D;
         for (let i = 0; i < tf.n * (tf.fern ? 2 : 1); i++) {
           const a = -Math.PI / 2 + (i / (tf.n * (tf.fern ? 2 : 1) - 1 || 1) - 0.5) * (tf.fern ? 2.4 : 1.4) + (R() - 0.5) * 0.3;
@@ -379,7 +417,8 @@
           }
         }
       });
-      wood.ox = ox; wood.oy = oy;
+      });
+      wood = { ox, oy, width: pw, height: ph };
 
       // leaf cluster sprites
       const R0 = 0.06 * S * D, cache = new Map();
@@ -398,15 +437,31 @@
       shadow.width = Math.max(1, (W / 10) | 0); shadow.height = Math.max(1, (H / 10) | 0);
       const L = layout();
       prerender();
+      XB = X0; X0 = XB + lastShift;
       buf.width = Math.ceil(1.24 * S * D); buf.height = Math.ceil(0.74 * S * D);
       BX = Math.round((X0 - 0.62 * S) * D); BY = Math.round((G0 - 0.66 * S) * D);
+      place();
       if (opts.onLayout) opts.onLayout({ x: X0, top: L.top, mobile, copyBottom: L.copyBottom, need: L.need });
     }
 
     function wind(t) { return Math.sin(t * 0.55) * 0.6 + Math.sin(t * 1.6 + 1) * 0.22 + Math.sin(t * 0.21) * 0.3 + m.gust; }
 
     function frame(now) {
-      const t = reduced ? 60 : (now - t0) / 1000;
+      const t = reduced ? 60 : (now - t0) / 1000, dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now;
+      // generations leaving or returning, and the smaller tree settling back to the centre
+      [-1, 1].forEach((side) => {
+        const g = gens[side], to = g.on ? 1 : 0;
+        if (!reduced) g.a = g.a < to ? Math.min(to, g.a + dt / 1.6) : Math.max(to, g.a - dt / 1.6);
+        const show = now < g.until;
+        if (show !== g.btn.classList.contains('show')) { if (show) place(); g.btn.classList.toggle('show', show); }
+      });
+      const shift = S * 0.1 * (easeInOut(1 - gens[1].a) - easeInOut(1 - gens[-1].a));
+      if (Math.abs(shift - lastShift) > 0.01 || X0 !== XB + shift) {
+        lastShift = shift; X0 = XB + shift; BX = Math.round((X0 - 0.62 * S) * D); place();
+        if (opts.onShift) opts.onShift(X0);
+      }
+      // how far each leaf cluster has gone: leaves fall first, the wood fades after
+      const gone = (c) => (c.side ? clamp((1 - gens[c.side].a) * 1.7 - c.rd * 0.7) : 0);
       if (now - m.last > 4000 && !reduced) { m.tx = 0.66 + Math.sin(t * 0.23) * 0.2; m.ty = 0.18 + Math.cos(t * 0.19) * 0.08; }
       const ox = m.x;
       m.x += (m.tx - m.x) * 0.06; m.y += (m.ty - m.y) * 0.06;
@@ -428,13 +483,13 @@
       sx.fillStyle = '#000';
       const q = shadow.width / W;
       tree.clusters.forEach((c, i) => {
-        const a = clamp((t - c.at) / 0.6); if (a <= 0) return;
+        const a = clamp((t - c.at) / 0.6) * (1 - gone(c)); if (a <= 0) return;
         const sw = Math.sin(t * 1.1 + c.ph) * 0.004 + w0 * 0.006;
         sx.globalAlpha = a; sx.beginPath();
         sx.arc((X0 + (c.x + sw) * S * 1.06 + dx) * q, (G0 + c.y * S * 1.03 + dy) * q, c.r * S * 0.42 * q, 0, TAU); sx.fill();
       });
       sx.globalAlpha = grow; sx.lineCap = 'round';
-      tree.trunks.forEach((tr) => { sx.lineWidth = S * 0.035 * q; sx.beginPath(); sx.moveTo((X0 + tr.x * S + dx * 0.4) * q, G0 * q); sx.lineTo((X0 + tr.x * S + dx * 0.8) * q, (G0 - 0.26 * S + dy * 0.6) * q); sx.stroke(); });
+      tree.trunks.forEach((tr) => { sx.globalAlpha = grow * ga(tr.side); sx.lineWidth = S * 0.035 * q; sx.beginPath(); sx.moveTo((X0 + tr.x * S + dx * 0.4) * q, G0 * q); sx.lineTo((X0 + tr.x * S + dx * 0.8) * q, (G0 - 0.26 * S + dy * 0.6) * q); sx.stroke(); });
       sx.globalAlpha = 1;
       ctx.save();
       ctx.globalAlpha = (dark ? 0.28 : 0.075) * crownIn;
@@ -450,7 +505,10 @@
       const lbx = lx - BX, lby = ly - BY;
       const [GX, GY] = P(0, 0);
       bx.globalAlpha = reduced ? 1 : easeOut(t / 0.7);
-      bx.drawImage(ground, GX - wood.ox, GY - wood.oy);
+      {
+        const L = -0.57 + 0.2 * easeInOut(1 - gens[-1].a), Rt = 0.57 - 0.2 * easeInOut(1 - gens[1].a);
+        bx.drawImage(ground, GX + L * S * D, GY - wood.oy, (Rt - L) * S * D, ground.height);
+      }
       bx.globalAlpha = 1;
       // contact shadow of the crown on the ground, pushed away from the light
       const sh = (X0 - m.x * W) * 0.18 * D;
@@ -468,16 +526,17 @@
       const drawClusters = (front) => {
         tree.clusters.forEach((c, i) => {
           if (c.front !== front) return;
-          const p = reduced ? 1 : backOut((t - c.at) / 0.7); if (p <= 0.001) return;
+          const k = gone(c);
+          const p = (reduced ? 1 : backOut((t - c.at) / 0.7)) * (1 - k * k); if (p <= 0.001) return;
           const h = clamp(-c.y / 0.5);
           // near the cursor, leaves flutter
           const cxp = X0 + c.x * S, cyp = G0 + c.y * S, md = Math.hypot(cxp - m.px, cyp - m.py) / S;
           const flutter = reduced ? 0 : Math.max(0, 1 - md / 0.14) * Math.sin(t * 11 + c.ph) * 0.006;
           const sway = reduced ? 0 : (w0 * 0.007 + Math.sin(t * 1.25 + c.ph) * 0.0025) * h + flutter;
           const sp = sprites[i], sc = (c.r / 0.06) * p, size = sp.size * sc;
-          const [X, Y] = P(c.x + sway, c.y + Math.cos(t * 1.05 + c.ph) * 0.0015 * h);
+          const [X, Y] = P(c.x + sway + c.side * k * 0.03, c.y + Math.cos(t * 1.05 + c.ph) * 0.0015 * h + k * k * 0.12);
           // Unrotated draws keep this cheap; each sprite already has leaves in every direction.
-          bx.globalAlpha = clamp(p * 1.5);
+          bx.globalAlpha = clamp(p * 1.5) * (1 - k);
           bx.drawImage(sp.levels[Math.round(lit(c) * (LEVELS - 1))], X - size / 2, Y - size / 2, size, size);
         });
         bx.globalAlpha = 1;
@@ -487,9 +546,9 @@
       // hanging aerial roots, swinging from their tops
       bx.lineCap = 'round';
       tree.hang.forEach((r) => {
-        const a = reduced ? 1 : easeOut((t - r.at) / 1.6); if (a <= 0) return;
+        const a = (reduced ? 1 : easeOut((t - r.at) / 1.6)) * easeOut(ga(r.side) * 1.4 - 0.2); if (a <= 0) return;
         const len = r.len * a, sw = r.ground && a >= 1 ? 0 : (w0 * 0.014 + Math.sin(t * 0.8 + r.ph) * 0.005) * (len / 0.3);
-        bx.strokeStyle = rgb(mix(BARK.mid, BARK.light, 0.45), r.a); bx.lineWidth = Math.max(0.7 * D, r.w * S * D);
+        bx.strokeStyle = rgb(mix(BARK.mid, BARK.light, 0.45), r.a * Math.min(1, a * 1.5)); bx.lineWidth = Math.max(0.7 * D, r.w * S * D);
         bx.beginPath();
         for (let j = 0; j <= 8; j++) {
           const u = j / 8, [X, Y] = P(r.x + sw * u * u + Math.sin(u * 7 + r.ph) * r.wave * u, r.y + len * u);
@@ -499,9 +558,13 @@
       });
 
       // the wood, revealed from the ground up while the tree grows
-      const wy = wood.oy * (1 - grow) + 0; // rows hidden from the top
       const top = Math.floor(wood.height * (1 - grow));
-      if (grow > 0) bx.drawImage(wood, 0, top, wood.width, wood.height - top, GX - wood.ox, GY - wood.oy + top, wood.width, wood.height - top);
+      if (grow > 0) [-1, 1, 0].forEach((side) => {
+        const wa = side ? easeOut(gens[side].a / 0.6) : 1; if (wa <= 0) return;
+        bx.globalAlpha = wa;
+        bx.drawImage(woods[side], 0, top, wood.width, wood.height - top, GX - wood.ox, GY - wood.oy + top + (1 - wa) * 0.015 * S * D, wood.width, wood.height - top);
+      });
+      bx.globalAlpha = 1;
       drawClusters(true);
 
       // sunlight from the cursor, and the far side of the crown in shade
@@ -524,6 +587,7 @@
           ctx.fillStyle = ctx.strokeStyle = dark ? 'rgba(236,224,204,.78)' : 'rgba(42,30,20,.82)';
           ctx.font = `italic 400 ${15 * D}px Literata, Georgia, serif`; ctx.textAlign = 'center'; ctx.lineWidth = 1.2 * D;
           tree.trunks.forEach((tr) => {
+            ctx.globalAlpha = la * easeOut(ga(tr.side) * 1.5 - 0.5); if (ctx.globalAlpha <= 0) return;
             const X = (X0 + tr.x * S) * D, Y = (G0 + 0.022 * S) * D;
             ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y + 14 * D); ctx.stroke();
             ctx.fillText(`generation ${tr.gen}`, X, Y + 38 * D);
@@ -543,9 +607,11 @@
     hero.addEventListener('pointermove', (e) => {
       const r = hero.getBoundingClientRect();
       m.tx = (e.clientX - r.left) / W; m.ty = (e.clientY - r.top) / H; m.px = e.clientX - r.left; m.py = e.clientY - r.top; m.last = performance.now();
+      nearTrunk(m.px, m.py);
       if (reduced) requestAnimationFrame(frame);
     });
     hero.addEventListener('pointerleave', () => { m.px = m.py = -9999; });
+    hero.addEventListener('pointerdown', (e) => { const r = hero.getBoundingClientRect(); nearTrunk(e.clientX - r.left, e.clientY - r.top); });
     new IntersectionObserver(([en]) => {
       const was = running; running = en.isIntersecting;
       if (running && !was && !reduced) requestAnimationFrame(frame);

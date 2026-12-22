@@ -105,6 +105,7 @@
       ceiling: () => ($('#head')?.getBoundingClientRect().bottom || 80) + 18 + (deva?.offsetHeight || 60) + 10,
       copyBottom: () => hero.querySelector('.actions')?.getBoundingClientRect().bottom || 0,
       // The Nepali line sits at the top centre of the crown.
+      onShift: (x) => deva?.style.setProperty('--tx', x + 'px'),
       onLayout: ({ x, top, mobile, copyBottom }) => {
         if (!deva) return;
         deva.style.setProperty('--tx', x + 'px');
