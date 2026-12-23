@@ -30,7 +30,9 @@ export async function uploadFile(file, onProgress) {
       onUploadProgress: onProgress ? (p) => onProgress(p.percentage) : undefined
     });
     items = null;
-    return { url: b.url, name: file.name };
+    // files in a private store are shown through the site
+    const url = /\.private\.blob\.vercel-storage\.com\//.test(b.url) ? '/media/' + b.pathname : b.url;
+    return { url, name: file.name };
   } catch (e) {
     throw new Error(/blob_not_connected/.test(e.message) ? 'blob_not_connected' : 'upload_failed');
   }
