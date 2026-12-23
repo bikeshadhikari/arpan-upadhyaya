@@ -352,8 +352,17 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px color
 /* footer: the Himalaya, then one clean line */
 .site-foot{position:relative;background:linear-gradient(180deg,var(--summit-2),var(--sky-2) 75%);color:var(--on-deep)}
 .site-foot.inner-foot{background:linear-gradient(180deg,var(--bg),var(--summit-1) 45%,var(--sky-2))}
-.himalaya-wrap{height:clamp(190px,27.5vw,720px)}
-.himalaya{display:block;width:100%;height:100%}
+/* The Himalaya footer art: still images rendered by scripts/gen-footer.cjs, one per palette and theme */
+.himalaya-wrap{height:clamp(190px,27.5vw,720px);background:url(/assets/art/foot/earth-light.webp) 50% 100%/cover no-repeat}
+[data-theme=dark] .himalaya-wrap{background-image:url(/assets/art/foot/earth-dark.webp)}
+[data-palette=indigo] .himalaya-wrap{background-image:url(/assets/art/foot/indigo-light.webp)}
+[data-palette=indigo][data-theme=dark] .himalaya-wrap{background-image:url(/assets/art/foot/indigo-dark.webp)}
+@media (max-width:690px){
+  .himalaya-wrap{background-image:url(/assets/art/foot/earth-light-phone.webp)}
+  [data-theme=dark] .himalaya-wrap{background-image:url(/assets/art/foot/earth-dark-phone.webp)}
+  [data-palette=indigo] .himalaya-wrap{background-image:url(/assets/art/foot/indigo-light-phone.webp)}
+  [data-palette=indigo][data-theme=dark] .himalaya-wrap{background-image:url(/assets/art/foot/indigo-dark-phone.webp)}
+}
 .foot{position:relative;background:var(--mt4);margin-top:-1px;padding:6px var(--pad) 30px;display:flex;align-items:center;justify-content:space-between;gap:10px 28px;flex-wrap:wrap;font:400 14.5px var(--ui);color:rgba(239,231,218,.82)}
 .foot>*{display:flex;gap:18px;align-items:center}
 .deva-line{font:italic 400 14.5px var(--text)}

@@ -349,8 +349,9 @@
         S = Math.max(S, Math.min(W * 0.84, 260));
       } else {
         G0 = H * 0.83; X0 = W * 0.695;
-        need = (opts.ceiling ? opts.ceiling() : 80) - r.top;
-        S = Math.min(W * 0.53, (W - X0 - 16) / 0.53, (G0 - need) / 0.56);
+        // the fixed header's room, measured from the hero's top on the page (the page may open scrolled down)
+        need = (opts.ceiling ? opts.ceiling() : 80) - (r.top + scrollY);
+        S = Math.max(160, Math.min(W * 0.53, (W - X0 - 16) / 0.53, (G0 - need) / 0.56));
       }
       return { top: G0 - 0.56 * S, copyBottom, need };
     }

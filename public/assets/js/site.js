@@ -5,6 +5,11 @@
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.classList.add('js'); // the page's script is running: motion-only states may hide things
+  // The footer art is a still image per theme; fetch the other theme's one when idle, so switching is instant.
+  (window.requestIdleCallback || setTimeout)(() => {
+    const pal = root.dataset.palette === 'indigo' ? 'indigo' : 'earth', other = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    new Image().src = `/assets/art/foot/${pal}-${other}${matchMedia('(max-width:690px)').matches ? '-phone' : ''}.webp`;
+  }, { timeout: 4000 });
   // Compact layout: phones, portrait tablets and phones in "desktop site" mode. Matches site.css.
   const COMPACT = '(max-width: 900px), (max-aspect-ratio: 4/5) and (max-width: 1400px)';
   const WIDE = '(min-width: 901px) and (min-aspect-ratio: 4/5), (min-width: 1401px)';
