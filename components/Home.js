@@ -148,6 +148,7 @@ function Study({ s }) {
 function Valley({ s }) {
   const { W, H } = BOUNDS;
   const pct = (x, y) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
+  const first = PLACES.some((p) => p.id === s.mapDefault) ? s.mapDefault : PLACES[0].id;
   const pts = PLACES.map((p) => { const [x, y] = project(p.lat, p.lon); return { ...p, x, y, X: x + (p.hx || 0), Y: y + (p.hy || 0) }; });
   return (
     <div className="valley" id="valley">
@@ -175,7 +176,7 @@ function Valley({ s }) {
             </svg>
             {pts.map((p, i) => (
               <button key={p.id} type="button" className={`v-pin k-${p.kind}${(p.hx || 0) < 0 ? ' left' : ''}`} data-id={p.id} data-kind={p.kind} style={{ ...pct(p.X, p.Y), '--d': `${i * 90}ms` }}
-                aria-label={`${p.name}: ${p.trade}`} aria-controls={`vc-${p.id}`} aria-pressed={i === 0 ? 'true' : 'false'}>
+                aria-label={`${p.name}: ${p.trade}`} aria-controls={`vc-${p.id}`} aria-pressed={p.id === first ? 'true' : 'false'}>
                 <b>{i + 1}</b><span>{p.name}</span>
               </button>
             ))}
@@ -183,7 +184,7 @@ function Valley({ s }) {
         </div>
         <div className="v-cards" aria-live="polite">
           {pts.map((p, i) => (
-            <article key={p.id} id={`vc-${p.id}`} className={`v-card k-${p.kind}`} data-id={p.id} hidden={i !== 0}>
+            <article key={p.id} id={`vc-${p.id}`} className={`v-card k-${p.kind}`} data-id={p.id} hidden={p.id !== first}>
               <p className="v-kind"><i></i>{KINDS[p.kind]}</p>
               <h4>{p.name} <span lang="ne">{p.np}</span></h4>
               <p className="v-trade">{p.trade}</p>
@@ -195,7 +196,7 @@ function Valley({ s }) {
         </div>
         <ol className="v-list">
           {pts.map((p, i) => (
-            <li key={p.id}><button type="button" data-id={p.id} data-kind={p.kind} aria-pressed={i === 0 ? 'true' : 'false'}><b>{i + 1}</b><span>{p.name}<small>{p.trade}</small></span></button></li>
+            <li key={p.id}><button type="button" className={`k-${p.kind}`} data-id={p.id} data-kind={p.kind} aria-pressed={p.id === first ? 'true' : 'false'}><b>{i + 1}</b><span>{p.name}<small>{p.trade}</small></span></button></li>
           ))}
         </ol>
         <details className="v-src">
