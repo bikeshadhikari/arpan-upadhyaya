@@ -38,7 +38,7 @@ export default function Shell({ content, page, children }) {
       </main>
 
       <footer className={`site-foot${page !== 'home' ? ' inner-foot' : ''}${contactOn && page === 'home' ? ' on-summit' : ''}`}>
-        <div className="himalaya-wrap" aria-hidden="true"><canvas className="himalaya" /></div>
+        <div className="himalaya-wrap" aria-hidden="true"></div>
         <div className="foot">
           <span>{s.fullName}. {s.location}</span>
           <span className="deva-line"><span lang="ne">{s.footerDevanagari}</span> {s.footerLine}</span>
