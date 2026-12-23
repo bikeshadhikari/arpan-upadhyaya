@@ -244,6 +244,7 @@ async function boot() {
   state.draft = { ...maintenance };
   shared.storage = storage;
   shared.blob = !!s.setup.blob;
+  shared.blobMode = s.setup.blobMode || null;
   await Promise.all([loadContent().catch(() => null), loadWritings().catch(() => null), loadMessages()]);
 
   $('#meName').textContent = s.user;
