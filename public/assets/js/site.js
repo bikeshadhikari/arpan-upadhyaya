@@ -280,7 +280,8 @@
     new IntersectionObserver(([e], o) => { if (e.isIntersecting) { root.classList.add('in'); o.disconnect(); } }, { threshold: 0.2 }).observe(map);
     if (reduced) root.classList.add('in');
 
-    let cur = pins[0] && pins[0].dataset.id;
+    const on0 = pins.find((b) => b.getAttribute('aria-pressed') === 'true') || pins[0];
+    let cur = on0 && on0.dataset.id;
     const select = (id) => {
       if (!id) return; cur = id;
       [...pins, ...items].forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === id ? 'true' : 'false'));
