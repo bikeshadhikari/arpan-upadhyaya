@@ -1,5 +1,5 @@
 // Media library: photos and PDFs stored in Vercel Blob. Also the file picker used by other views.
-import { upload } from '/admin/vendor/blob-upload.js';
+import { upload, uploadPresigned } from '/admin/vendor/blob-upload.js';
 import { $, api, confirmBox, fail, fmtDate, fmtSize, h, icon, state, toast , fill } from './core.js';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'application/pdf'];
@@ -24,7 +24,8 @@ export async function uploadFile(file, onProgress) {
   const folder = file.type === 'application/pdf' ? 'pdfs' : 'images';
   const safe = file.name.toLowerCase().replace(/[^a-z0-9.\-]+/g, '-').replace(/^-+/, '').slice(-80) || 'file';
   try {
-    const b = await upload(`site/${folder}/${safe}`, file, {
+    const send = state.blobMode === 'oidc' ? uploadPresigned : upload;
+    const b = await send(`site/${folder}/${safe}`, file, {
       access: 'public', handleUploadUrl: '/api/admin/upload', contentType: file.type,
       onUploadProgress: onProgress ? (p) => onProgress(p.percentage) : undefined
     });
