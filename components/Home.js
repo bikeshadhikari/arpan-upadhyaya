@@ -285,7 +285,7 @@ function Practice({ s, settings }) {
     <section className="practice" id="practice" data-section="practice">
       <div className="wrap p-grid">
         <figure className="portrait" id="portrait" data-role="researcher">
-          {img && <img src={img} alt={settings.fullName} width="800" height="987" loading="lazy" />}
+          {img && <img src={img} alt={settings.fullName} width="649" height="811" loading="lazy" />}
         </figure>
         <div>
           <div className="toggle" role="tablist" aria-label="Role">
