@@ -323,7 +323,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px color
 .route svg path{fill:rgba(0,0,0,.2)}
 
 /* 9. summit and contact */
-.summit{position:relative;background:linear-gradient(180deg,var(--summit-1) 0%,var(--summit-2) 100%);padding:clamp(100px,11vw,160px) 0 clamp(30px,4vw,60px)}
+.summit{position:relative;background:linear-gradient(180deg,var(--summit-1) 0%,var(--foot-sky,var(--summit-2)) 100%);padding:clamp(100px,11vw,160px) 0 clamp(30px,4vw,60px)}
 .s-grid{display:grid;grid-template-columns:1fr minmax(0,580px);gap:clamp(30px,5vw,80px);align-items:start}
 .closing{font-family:var(--display);font-size:clamp(46px,6.6vw,104px);line-height:1.02;letter-spacing:-.015em}
 .closing span{display:block;font-weight:400}
@@ -350,19 +350,14 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px color
 .form-ok{margin-top:16px;padding:16px 18px;border-radius:16px;background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--ink);font-size:16px}
 
 /* footer: the Himalaya, then one clean line */
-.site-foot{position:relative;background:linear-gradient(180deg,var(--summit-2),var(--sky-2) 75%);color:var(--on-deep)}
-.site-foot.inner-foot{background:linear-gradient(180deg,var(--bg),var(--summit-1) 45%,var(--sky-2))}
-/* The Himalaya footer art: still images rendered by scripts/gen-footer.cjs, one per palette and theme */
-.himalaya-wrap{height:clamp(190px,27.5vw,720px);background:url(/assets/art/foot/earth-light.webp) 50% 100%/cover no-repeat}
-[data-theme=dark] .himalaya-wrap{background-image:url(/assets/art/foot/earth-dark.webp)}
-[data-palette=indigo] .himalaya-wrap{background-image:url(/assets/art/foot/indigo-light.webp)}
-[data-palette=indigo][data-theme=dark] .himalaya-wrap{background-image:url(/assets/art/foot/indigo-dark.webp)}
-@media (max-width:690px){
-  .himalaya-wrap{background-image:url(/assets/art/foot/earth-light-phone.webp)}
-  [data-theme=dark] .himalaya-wrap{background-image:url(/assets/art/foot/earth-dark-phone.webp)}
-  [data-palette=indigo] .himalaya-wrap{background-image:url(/assets/art/foot/indigo-light-phone.webp)}
-  [data-palette=indigo][data-theme=dark] .himalaya-wrap{background-image:url(/assets/art/foot/indigo-dark-phone.webp)}
-}
+.site-foot{position:relative;background:linear-gradient(180deg,var(--foot-sky,var(--summit-2)),var(--foot-sky,var(--sky-2)) 75%);color:var(--on-deep)}
+.site-foot.inner-foot{background:linear-gradient(180deg,var(--bg),var(--foot-sky,var(--summit-1)) 45%,var(--foot-sky,var(--sky-2)))}
+/* The footer art: one image per palette and theme, chosen in Settings (set by components/Shell.js).
+   Its top fades into the page above and its foot into the footer strip, so it reads as part of the page. */
+.himalaya-wrap{position:relative;height:clamp(200px,33.3vw,900px);overflow:hidden;background:linear-gradient(180deg,transparent,var(--foot-sky,transparent) 24%);transition:background .4s}
+.himalaya-wrap::before{content:"";position:absolute;inset:0;background:var(--foot-art,none) 50% 100%/cover no-repeat;
+  -webkit-mask-image:linear-gradient(180deg,transparent,rgba(0,0,0,.4) 12%,#000 30%);mask-image:linear-gradient(180deg,transparent,rgba(0,0,0,.4) 12%,#000 30%)}
+.himalaya-wrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(180deg,transparent,var(--mt4))}
 .foot{position:relative;background:var(--mt4);margin-top:-1px;padding:6px var(--pad) 30px;display:flex;align-items:center;justify-content:space-between;gap:10px 28px;flex-wrap:wrap;font:400 14.5px var(--ui);color:rgba(239,231,218,.82)}
 .foot>*{display:flex;gap:18px;align-items:center}
 .deva-line{font:italic 400 14.5px var(--text)}

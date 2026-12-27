@@ -1,5 +1,7 @@
 // Page shell: header with menu and theme switch, the page, and the Himalaya footer.
 import { safeUrl } from '../lib/esc.js';
+import { PALETTES, footerArtKey } from '../lib/palettes.js';
+import { DEFAULT_CONTENT } from '../lib/content-defaults.js';
 import { localHref } from '../lib/view.js';
 import Boot from './Boot.js';
 
@@ -11,6 +13,12 @@ export default function Shell({ content, page, children }) {
   const profiles = [['LinkedIn', s.linkedin], ['Google Scholar', s.scholar], ['ORCID', s.orcid], ['ResearchGate', s.researchgate]]
     .filter(([, u]) => safeUrl(u));
 
+  // The footer image for each palette and theme, chosen in Settings; CSS picks the one in use.
+  const cssUrl = (u) => safeUrl(u).replace(/["'()\\\s<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'));
+  const art = Object.keys(PALETTES).flatMap((id) => ['light', 'dark'].map((t) => {
+    const k = footerArtKey(id, t), u = cssUrl(s[k]) || cssUrl(DEFAULT_CONTENT.settings[k]);
+    return u ? `[data-palette=${id}][data-theme=${t}] .himalaya-wrap{--foot-art:url("${u}")}` : '';
+  })).join('');
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
@@ -38,6 +46,7 @@ export default function Shell({ content, page, children }) {
       </main>
 
       <footer className={`site-foot${page !== 'home' ? ' inner-foot' : ''}${contactOn && page === 'home' ? ' on-summit' : ''}`}>
+        <style>{art}</style>
         <div className="himalaya-wrap" aria-hidden="true"></div>
         <div className="foot">
           <span>{s.fullName}. {s.location}</span>
