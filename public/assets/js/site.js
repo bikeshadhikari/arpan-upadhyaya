@@ -7,9 +7,27 @@
   root.classList.add('js'); // the page's script is running: motion-only states may hide things
   // The footer art is a still image per theme; fetch the other theme's one when idle, so switching is instant.
   (window.requestIdleCallback || setTimeout)(() => {
-    const pal = root.dataset.palette === 'indigo' ? 'indigo' : 'earth', other = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    new Image().src = `/assets/art/foot/${pal}-${other}${matchMedia('(max-width:690px)').matches ? '-phone' : ''}.webp`;
+    const other = root.dataset.theme === 'dark' ? 'light' : 'dark', css = $('.site-foot style')?.textContent || '';
+    const m = css.match(new RegExp(`\\[data-palette=${root.dataset.palette}\\]\\[data-theme=${other}\\][^{]*\\{--foot-art:url\\("([^"]+)"\\)`));
+    if (m) new Image().src = m[1];
   }, { timeout: 4000 });
+  // Blend the footer image into the page: read the colour of its sky, and let the last section and the footer fade into it (any uploaded image).
+  const footWrap = $('.himalaya-wrap');
+  const footSky = () => {
+    const u = getComputedStyle(footWrap).getPropertyValue('--foot-art').match(/url\("?([^")]+)"?\)/)?.[1];
+    if (!u) return root.style.removeProperty('--foot-sky');
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 24; c.height = 24; const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 3).data; let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+        if (n > 12) root.style.setProperty('--foot-sky', `rgb(${r / n | 0},${g / n | 0},${b / n | 0})`); else root.style.removeProperty('--foot-sky');
+      } catch { root.style.removeProperty('--foot-sky'); }
+    };
+    img.src = u;
+  };
+  if (footWrap) { footSky(); new MutationObserver(footSky).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] }); }
   // Compact layout: phones, portrait tablets and phones in "desktop site" mode. Matches site.css.
   const COMPACT = '(max-width: 900px), (max-aspect-ratio: 4/5) and (max-width: 1400px)';
   const WIDE = '(min-width: 901px) and (min-aspect-ratio: 4/5), (min-width: 1401px)';
